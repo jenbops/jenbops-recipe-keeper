@@ -41,7 +41,7 @@
       <select name="ing_step">
         <option value="">First step</option>
         {% for s in r.step_rows if not s.is_prep %}
-        <option value="{{ s.position }}"{% if row.step_no == s.position %} selected{% endif %}>{{ s.position }}. {{ s.text | truncate(40) }}</option>
+        <option value="{{ s.position }}"{% if row.step_no == s.position %} selected{% endif %}>{{ s.text | truncate(50) }}</option>
         {% endfor %}
       </select>
     </label>
