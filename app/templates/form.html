@@ -27,6 +27,27 @@
   <label>Steps (one per line)
     <textarea name="steps" rows="6">{{ r.steps if r else '' }}</textarea>
   </label>
+  <input type="hidden" name="grid_form" value="1">
+  <label>Grid steps (optional, one per line)
+    <textarea name="grid_steps" rows="6" placeholder="prep: Preheat oven to 350°F&#10;Melt the butter&#10;Mix in the sugar">{{ grid_steps_text if r else '' }}</textarea>
+  </label>
+  <p class="hint">Fill this in to show the recipe as a grid. Start a line with “prep:” for a line that runs above the grid. Leave it empty for the plain layout.</p>
+  {% if r and r.step_rows and r.ingredient_rows %}
+  <fieldset class="step-picks">
+    <legend>Which step does each ingredient join?</legend>
+    <p class="hint">Based on the ingredients and steps as last saved. Save changes to either one first, then adjust these.</p>
+    {% for row in r.ingredient_rows %}
+    <label>{{ row.original_text | trim }}
+      <select name="ing_step">
+        <option value="">First step</option>
+        {% for s in r.step_rows if not s.is_prep %}
+        <option value="{{ s.position }}"{% if row.step_no == s.position %} selected{% endif %}>{{ s.position }}. {{ s.text | truncate(40) }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    {% endfor %}
+  </fieldset>
+  {% endif %}
   <label>Tags (separate with commas)
     <input type="text" name="tags" value="{{ r.tags | join(', ') if r else '' }}" placeholder="sandwich, lunch">
   </label>

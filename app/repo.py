@@ -21,16 +21,42 @@ def set_tags(conn, recipe_id: int, tags: list[str]):
             "ON CONFLICT DO NOTHING",
             (recipe_id, tag_id),
         )
-def set_ingredients(conn, recipe_id: int, text: str):
-    # replace this recipe's rows with fresh ones read from the typed text
+def set_ingredients(conn, recipe_id: int, text: str, step_nos: list | None = None):
+    # replace this recipe's rows with fresh ones read from the typed text.
+    # step_nos: the step each ingredient joins, by row order (from the edit form).
+    # None = this save carries no step choices, so keep the ones already stored.
+    if step_nos is None:
+        keep = {
+            r["position"]: r["step_no"]
+            for r in conn.execute(
+                "SELECT position, step_no FROM ingredients WHERE recipe_id = %s", (recipe_id,)
+            ).fetchall()
+        }
+    else:
+        keep = {i + 1: n for i, n in enumerate(step_nos)}
     conn.execute("DELETE FROM ingredients WHERE recipe_id = %s", (recipe_id,))
     for row in parse_ingredients(text or ""):
         conn.execute(
-            "INSERT INTO ingredients (recipe_id, position, quantity, unit, name, note, original_text, section) "
-            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
+            "INSERT INTO ingredients (recipe_id, position, quantity, unit, name, note, "
+            "original_text, section, step_no) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
             (recipe_id, row["position"], row["quantity"], row["unit"],
-             row["name"], row["note"], row["original_text"], row["section"]),
+             row["name"], row["note"], row["original_text"], row["section"],
+             keep.get(row["position"])),
         )
+
+
+def set_steps(conn, recipe_id: int, steps: list[dict] | None):
+    # replace this recipe's separate steps. None = leave them alone (e.g. a JSON API save).
+    if steps is None:
+        return
+    conn.execute("DELETE FROM recipe_steps WHERE recipe_id = %s", (recipe_id,))
+    for s in steps:
+        conn.execute(
+            "INSERT INTO recipe_steps (recipe_id, position, text, is_prep) VALUES (%s, %s, %s, %s)",
+            (recipe_id, s["position"], s["text"], s["is_prep"]),
+        )
+
 
 def create_recipe(d: dict) -> int:
     with get_conn() as conn:  # commits when the block ends successfully
@@ -45,7 +71,8 @@ def create_recipe(d: dict) -> int:
             ),
         ).fetchone()["id"]
         set_tags(conn, rid, d["tags"])
-        set_ingredients(conn, rid, d["ingredients"])
+        set_ingredients(conn, rid, d["ingredients"], d.get("ingredient_steps"))
+        set_steps(conn, rid, d.get("grid_steps"))
     return rid
 
 
@@ -66,7 +93,8 @@ def update_recipe(rid: int, d: dict) -> bool:
         # replace the tag set: remove old links, then add the new ones
         conn.execute("DELETE FROM recipe_tags WHERE recipe_id = %s", (rid,))
         set_tags(conn, rid, d["tags"])
-        set_ingredients(conn, rid, d["ingredients"])
+        set_ingredients(conn, rid, d["ingredients"], d.get("ingredient_steps"))
+        set_steps(conn, rid, d.get("grid_steps"))
     return True
 
 
@@ -119,8 +147,13 @@ def get_recipe(rid: int):
         if recipe is None:
             return None
         recipe["ingredient_rows"] = conn.execute(
-            "SELECT position, quantity, unit, name, note, original_text, section "
+            "SELECT position, quantity, unit, name, note, original_text, section, step_no "
             "FROM ingredients WHERE recipe_id = %s ORDER BY position",
+            (rid,),
+        ).fetchall()
+        recipe["step_rows"] = conn.execute(
+            "SELECT position, text, is_prep FROM recipe_steps "
+            "WHERE recipe_id = %s ORDER BY position",
             (rid,),
         ).fetchall()
     return recipe
