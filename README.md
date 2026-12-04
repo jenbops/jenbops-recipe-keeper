@@ -16,6 +16,7 @@ A private, mobile-friendly web app for saving recipes, tagging them, and finding
 - Servings, prep time, and cook time on each recipe
 - Structured ingredients (quantity, unit, name, note), including section labels such as `crust:` and `filling:` that group the list on the recipe page
 - Scale a recipe up or down by servings
+- Optional grid view: enter steps separately, pick the step each ingredient joins, and the recipe page shows ingredients down the left with one column per step (a stacked list on phones); recipes without separate steps look the same as before
 - Shopping list built from recipes: combines matching ingredients, with an "I already have this" checkoff
 - Six selectable color themes (Copper and Teal, Sage and Pearl, Navy and Gold, Orchard, Raspberry, Pearl), saved in a cookie
 - Mobile-first layout with large tap targets
@@ -76,6 +77,7 @@ Google Cloud e2-micro Virtual Machine (VM), Debian 12
 │   ├── shopping_repo.py    # shopping list database queries
 │   ├── ingredients.py      # ingredient line parser and section labels
 │   ├── scaling.py          # scale ingredients by servings
+│   ├── grid.py             # grid view: which ingredient rows each step covers
 │   ├── backfill.py         # fill ingredient rows for older recipes
 │   ├── themes.py           # the list of themes and the theme cookie
 │   ├── db.py               # database connection
@@ -83,7 +85,7 @@ Google Cloud e2-micro Virtual Machine (VM), Debian 12
 │   └── templates/          # Jinja2 page templates
 ├── db/
 │   ├── schema.sql          # full schema, used for new databases and tests
-│   └── migrations/         # numbered, safe-to-rerun changes (001 to 004)
+│   └── migrations/         # numbered, safe-to-rerun changes (001 to 005)
 ├── tests/                  # pytest tests
 ├── deploy/                 # systemd service and timer for the VM's release watcher
 ├── ansible/
@@ -130,6 +132,8 @@ docker compose run --rm --build test
 
 Schema changes are numbered files in `db/migrations/`, each written so it is safe to run twice, and mirrored in `db/schema.sql`. `./scripts/migrate.sh` applies the ones that have not run yet and records them in a `schema_migrations` table. The VM runs it automatically on every deploy.
 
+Migration 005 adds the `recipe_steps` table and the `ingredients.step_no` column for the grid view. It only adds; existing recipes are not rewritten.
+
 ## Releases and deployment
 
 Known-good versions are marked with Git tags (`v1.0` and up). The release flow is:
@@ -158,7 +162,8 @@ shopping_items  (standalone; remembers which recipes it came from)
 - `recipes`: title, ingredients (the original text, kept untouched), steps, source_url, notes, servings, prep and cook minutes, timestamps, and a generated `search_vector` column indexed with a Generalized Inverted Index (GIN)
 - `tags`: unique, lowercased names
 - `recipe_tags`: join table; deleting a recipe removes its links
-- `ingredients`: one row per ingredient line, with position, quantity, unit, name, note, the original text, and an optional section label (`Crust`, `Filling`); rebuilt from the recipe text on every save
+- `ingredients`: one row per ingredient line, with position, quantity, unit, name, note, the original text, and an optional section label (`Crust`, `Filling`); rebuilt from the recipe text on every save; `step_no` is the step the ingredient joins in the grid view
+- `recipe_steps`: optional separate steps for the grid view (position, text, prep flag); deleting a recipe removes them. The free-text `steps` column stays as it is and still feeds search
 - `shopping_items`: one shared list, unique on lowercased name plus unit, with an "I already have this" flag and the recipes it came from
 
 ## Endpoints
@@ -318,7 +323,7 @@ The backup bucket has `force_destroy = false`, so Terraform refuses to delete it
 
 ## Roadmap
 
-Done: structured ingredients and sections, scaling, shopping list, themes and fonts, automated tests, tag-triggered releases, Python 3.14 and Terraform provider upgrades, and VM configuration with Ansible.
+Done: structured ingredients and sections, scaling, the recipe grid view, shopping list, themes and fonts, automated tests, tag-triggered releases, Python 3.14 and Terraform provider upgrades, and VM configuration with Ansible.
 
 Next:
 
