@@ -1,0 +1,30 @@
+{% if grid.prep %}
+<ul class="prep-lines">
+{% for s in grid.prep %}<li>{{ s.text }}</li>
+{% endfor %}</ul>
+{% endif %}
+{% if grid.columns %}
+<div class="grid-scroll">
+<div class="grid-wide" style="--steps: {{ grid.columns | length }}">
+{% for ing in grid.ingredients %}
+<div class="ing" style="grid-column: 1; grid-row: {{ loop.index }}">{{ ing.text }}</div>
+{% endfor %}
+{% for c in grid.columns %}
+<div class="step" style="grid-column: {{ loop.index + 1 }}; grid-row: 1 / span {{ c.rows }}">
+<b>{{ loop.index }}</b> {{ c.step.text }}
+</div>
+{% endfor %}
+</div>
+</div>
+<ol class="grid-stacked">
+{% for c in grid.columns %}
+<li>
+<span class="step"><b>{{ loop.index }}</b> {{ c.step.text }}</span>
+{% if c.new %}<ul>{% for ing in c.new %}<li>{{ ing.text }}</li>{% endfor %}</ul>
+{% else %}<p class="hint">Nothing new added.</p>{% endif %}
+</li>
+{% endfor %}
+</ol>
+{% else %}
+<ul class="ingredients">{% for ing in grid.ingredients %}<li>{{ ing.text }}</li>{% endfor %}</ul>
+{% endif %}

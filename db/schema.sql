@@ -43,9 +43,20 @@ CREATE TABLE IF NOT EXISTS ingredients (
     name          TEXT NOT NULL,
     note          TEXT,
     section       TEXT,
+    step_no       INTEGER,
     original_text TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ingredients_recipe_idx ON ingredients (recipe_id, position);
+
+-- Optional separate steps for the grid view. Prep steps run above the grid.
+CREATE TABLE IF NOT EXISTS recipe_steps (
+    id        BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    recipe_id BIGINT  NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
+    position  INTEGER NOT NULL,
+    text      TEXT    NOT NULL,
+    is_prep   BOOLEAN NOT NULL DEFAULT false,
+    UNIQUE (recipe_id, position)
+);
 
 -- One row per thing to buy. Quantities from different recipes are added together.
 CREATE TABLE IF NOT EXISTS shopping_items (

@@ -4,6 +4,7 @@ from fastapi import APIRouter, Form, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from .scaling import scale_rows
+from .grid import build_grid, parse_steps, steps_to_text
 from .themes import THEMES, DEFAULT, theme_context
 
 from . import repo
@@ -30,8 +31,31 @@ def _whole_number(text: str, label: str, minimum: int, maximum: int):
     return value
 
 
+def _grid_data(grid_form, grid_steps, ing_step):
+    # grid_form: "1" when the page's own form sent the grid fields (even if the box is
+    #   empty, which means "no separate steps"); "" for any other kind of save
+    # ing_step: one value per saved ingredient row, "" = not assigned
+    if not grid_form:
+        return {}
+    steps = parse_steps(grid_steps)
+    out = {"grid_steps": steps}
+    if ing_step:
+        nos = []
+        for value in ing_step:
+            value = value.strip()
+            if not value:
+                nos.append(None)
+                continue
+            if not value.isdigit():
+                raise HTTPException(status_code=422, detail="Step choice must be a number")
+            n = int(value)
+            nos.append(n if 1 <= n <= len(steps) else None)  # unknown step: not assigned
+        out["ingredient_steps"] = nos
+    return out
+
+
 def _data(title, ingredients, steps, source_url, notes, tags,
-          servings, prep_minutes, cook_minutes) -> dict:
+          servings, prep_minutes, cook_minutes, grid_form="", grid_steps="", ing_step=()) -> dict:
     # turns raw form text into the dict that repo.py expects
     if not title.strip():
         raise HTTPException(status_code=422, detail="Title is required")
@@ -45,7 +69,22 @@ def _data(title, ingredients, steps, source_url, notes, tags,
         "servings": _whole_number(servings, "Servings", 1, 1000),
         "prep_minutes": _whole_number(prep_minutes, "Prep time", 0, 10000),
         "cook_minutes": _whole_number(cook_minutes, "Cook time", 0, 10000),
+        **_grid_data(grid_form, grid_steps, ing_step),
     }
+
+
+def _grid(recipe, servings=None):
+    # the grid for a recipe that has separate steps; None means "show the plain layout"
+    if not recipe["step_rows"]:
+        return None
+    lines = _lines(recipe, servings)
+    rows = [
+        {"position": row["position"], "step_no": row["step_no"], "text": line["text"]}
+        for row, line in zip(recipe["ingredient_rows"], lines)
+    ]
+    return build_grid(rows, recipe["step_rows"])
+
+
 def _lines(recipe, servings=None):
     # base = what the recipe was written for; target = what the person asked for
     base = recipe["servings"]
@@ -94,9 +133,12 @@ def create(
     servings: str = Form(""),
     prep_minutes: str = Form(""),
     cook_minutes: str = Form(""),
+    grid_form: str = Form(""),
+    grid_steps: str = Form(""),
+    ing_step: list[str] = Form(default=[]),
 ):
     data = _data(title, ingredients, steps, source_url, notes, tags,
-                 servings, prep_minutes, cook_minutes)
+                 servings, prep_minutes, cook_minutes, grid_form, grid_steps, ing_step)
     rid = repo.create_recipe(data)
     return RedirectResponse(f"/r/{rid}", status_code=303)
 
@@ -107,7 +149,7 @@ def view_recipe(request: Request, recipe_id: int):
     if recipe is None:
         raise HTTPException(status_code=404, detail="Recipe not found")
     return templates.TemplateResponse(
-        request, "view.html", {"r": recipe, "lines": _lines(recipe)}
+        request, "view.html", {"r": recipe, "lines": _lines(recipe), "grid": _grid(recipe)}
     )
 
 
@@ -120,7 +162,9 @@ def ingredients_partial(
     if recipe is None:
         raise HTTPException(status_code=404, detail="Recipe not found")
     return templates.TemplateResponse(
-        request, "_ingredients.html", {"lines": _lines(recipe, servings)}
+        request,
+        "_ingredients_or_grid.html",
+        {"lines": _lines(recipe, servings), "grid": _grid(recipe, servings)},
     )
 
 @router.get("/r/{recipe_id}/edit", response_class=HTMLResponse)
@@ -129,7 +173,13 @@ def edit_form(request: Request, recipe_id: int):
     if recipe is None:
         raise HTTPException(status_code=404, detail="Recipe not found")
     return templates.TemplateResponse(
-        request, "form.html", {"r": recipe, "all_tags": repo.list_tags()}
+        request,
+        "form.html",
+        {
+            "r": recipe,
+            "all_tags": repo.list_tags(),
+            "grid_steps_text": steps_to_text(recipe["step_rows"]),
+        },
     )
 
 
@@ -145,9 +195,12 @@ def update(
     servings: str = Form(""),
     prep_minutes: str = Form(""),
     cook_minutes: str = Form(""),
+    grid_form: str = Form(""),
+    grid_steps: str = Form(""),
+    ing_step: list[str] = Form(default=[]),
 ):
     data = _data(title, ingredients, steps, source_url, notes, tags,
-                 servings, prep_minutes, cook_minutes)
+                 servings, prep_minutes, cook_minutes, grid_form, grid_steps, ing_step)
     if not repo.update_recipe(recipe_id, data):
         raise HTTPException(status_code=404, detail="Recipe not found")
     return RedirectResponse(f"/r/{recipe_id}", status_code=303)
