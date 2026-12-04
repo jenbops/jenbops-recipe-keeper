@@ -1,4 +1,4 @@
-from app.grid import build_grid
+from app.grid import build_grid, parse_steps, steps_to_text
 
 # Brownies: ingredient positions 1-9, step positions 1-7 (two prep lines come first)
 BROWNIE_STEPS = [
@@ -47,8 +47,10 @@ def test_single_step_takes_every_ingredient():
 
 
 def test_step_before_every_ingredient_becomes_a_prep_line():
-    grid = build_grid(BROWNIE_INGREDIENTS, [{"position": 1, "is_prep": False}])
-    assert grid["columns"] == []
+    steps = [{"position": 1, "is_prep": False}, {"position": 2, "is_prep": False}]
+    ings = [{"position": n, "step_no": 2} for n in range(1, 4)]
+    grid = build_grid(ings, steps)
+    assert [c["step"]["position"] for c in grid["columns"]] == [2]
     assert [s["position"] for s in grid["prep"]] == [1]
 
 
@@ -86,3 +88,21 @@ def test_ingredients_are_ordered_by_step_then_position():
 def test_prep_steps_are_never_columns():
     grid = build_grid(BROWNIE_INGREDIENTS, BROWNIE_STEPS)
     assert all(not c["step"]["is_prep"] for c in grid["columns"])
+
+
+def test_new_ingredients_per_step():
+    grid = build_grid(BROWNIE_INGREDIENTS, BROWNIE_STEPS)
+    assert [len(c["new"]) for c in grid["columns"]] == [1, 3, 1, 4, 0]
+
+
+def test_step_number_past_the_last_step_is_not_dropped():
+    ings = [{"position": 1, "step_no": 3}, {"position": 2, "step_no": 99}]
+    grid = build_grid(ings, BROWNIE_STEPS)
+    assert grid["columns"][-1]["rows"] == 2
+
+
+def test_parse_steps_and_back():
+    text = "prep: Butter the pan\nMelt butter\n\nMix"
+    steps = parse_steps(text)
+    assert [(s["position"], s["is_prep"]) for s in steps] == [(1, True), (2, False), (3, False)]
+    assert steps_to_text(steps) == "prep: Butter the pan\nMelt butter\nMix"
