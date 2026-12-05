@@ -163,7 +163,7 @@ def ingredients_partial(
         raise HTTPException(status_code=404, detail="Recipe not found")
     return templates.TemplateResponse(
         request,
-        "_ingredients_or_grid.html",
+        "_ingredients_partial.html",
         {"lines": _lines(recipe, servings), "grid": _grid(recipe, servings)},
     )
 
