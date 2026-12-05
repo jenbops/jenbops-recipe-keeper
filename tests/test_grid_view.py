@@ -124,3 +124,34 @@ def test_migration_005_is_safe_to_run_twice(test_database):
     with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
         conn.execute(sql)
         conn.execute(sql)
+
+
+FULL_STEPS = "Melt the butter in a saucepan over low heat, then remove it from the heat.\n\nBake at 350F for 30 to 40 minutes."
+
+
+def test_grid_is_on_top_and_the_original_page_is_still_there(client):
+    form = {"title": "Brownies", "servings": "8", "ingredients": INGREDIENTS, "steps": FULL_STEPS,
+            "grid_form": "1", "grid_steps": STEPS, "ing_step": PICKS}
+    rid = int(client.post("/r/new", data=form, follow_redirects=False).headers["location"].split("/")[-1])
+    html = client.get(f"/r/{rid}").text
+    # grid first, then the Ingredients section, then the full steps
+    assert html.index("grid-wide") < html.index("<h3>Ingredients</h3>") < html.index("<h3>Steps</h3>")
+    # the plain ingredient list and the full original steps are untouched
+    # three places: the plain list, the wide grid and the stacked phone list
+    assert html.count("1/2 cup butter") == 3 and '<ul class="ingredients">' in html
+    assert "Melt the butter in a saucepan over low heat" in html
+    # the grid headers are one action each, with the oven temperature and time on the bake column
+    headers = re.findall(r'<div class="step" title="[^"]*" style="[^"]*">\s*(.*?)\s*</div>', html, re.S)
+    assert headers == ["melt", "mix in", "mix in", "fold in", "bake 350\u00b0F 30 to 40 min"]
+
+
+def test_scaling_updates_the_grid_and_the_plain_list(client):
+    rid = make_brownies(client)
+    html = client.get(f"/r/{rid}/ingredients?servings=16").text
+    assert 'id="grid-view" hx-swap-oob="true"' in html
+    assert html.count("1 cup butter") == 3  # doubled in the plain list, the wide grid and the phone list
+
+
+def test_grid_recipe_with_no_free_text_steps_has_no_empty_steps_heading(client):
+    rid = make_brownies(client)
+    assert "<h3>Steps</h3>" not in client.get(f"/r/{rid}").text

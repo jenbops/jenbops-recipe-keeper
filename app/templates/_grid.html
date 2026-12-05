@@ -10,8 +10,8 @@
 <div class="ing" style="grid-column: 1; grid-row: {{ loop.index }}">{{ ing.text }}</div>
 {% endfor %}
 {% for c in grid.columns %}
-<div class="step" style="grid-column: {{ loop.index + 1 }}; grid-row: 1 / span {{ c.rows }}">
-<b>{{ loop.index }}</b> {{ c.step.text }}
+<div class="step" title="{{ c.step.text }}" style="grid-column: {{ loop.index + 1 }}; grid-row: 1 / span {{ c.rows }}">
+{{ c.label }}
 </div>
 {% endfor %}
 </div>
@@ -19,12 +19,10 @@
 <ol class="grid-stacked">
 {% for c in grid.columns %}
 <li>
-<span class="step"><b>{{ loop.index }}</b> {{ c.step.text }}</span>
+<span class="step" title="{{ c.step.text }}">{{ c.label }}</span>
 {% if c.new %}<ul>{% for ing in c.new %}<li>{{ ing.text }}</li>{% endfor %}</ul>
 {% else %}<p class="hint">Nothing new added.</p>{% endif %}
 </li>
 {% endfor %}
 </ol>
-{% else %}
-<ul class="ingredients">{% for ing in grid.ingredients %}<li>{{ ing.text }}</li>{% endfor %}</ul>
 {% endif %}

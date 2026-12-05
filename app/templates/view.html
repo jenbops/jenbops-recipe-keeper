@@ -11,8 +11,11 @@
 {% if r.source_url and r.source_url.startswith(('http://', 'https://')) %}
 <p><a href="{{ r.source_url }}" rel="noopener noreferrer">Original source</a></p>
 {% endif %}
+{% if grid %}
+<section class="panel grid-panel"><div id="grid-view">{% include "_grid.html" %}</div></section>
+{% endif %}
 <section class="panel">
-<h3>{% if grid %}Ingredients and steps{% else %}Ingredients{% endif %}</h3>
+<h3>Ingredients</h3>
 {% if r.servings %}
 <form class="scaler" hx-get="/r/{{ r.id }}/ingredients" hx-target="#ingredients"
       hx-trigger="input delay:300ms" onsubmit="return false">
@@ -22,9 +25,9 @@
   <p class="hint">Changing this only changes what you see here. Your saved recipe stays the same.</p>
 </form>
 {% endif %}
-<div id="ingredients">{% include "_ingredients_or_grid.html" %}</div>
+<div id="ingredients">{% include "_ingredients.html" %}</div>
 </section>
-{% if not grid %}
+{% if r.steps or not grid %}
 <h3>Steps</h3>
 <div class="text">{{ r.steps }}</div>
 {% endif %}

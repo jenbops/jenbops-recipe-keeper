@@ -151,13 +151,13 @@ ul.prep-lines li { padding: .5rem .8rem; border-left: 4px solid var(--accent); b
 .grid-scroll { overflow-x: auto; }
 .grid-wide {
   display: grid; gap: .3rem; font-size: .95rem;
-  grid-template-columns: minmax(6.5rem, 1.2fr) repeat(var(--steps), minmax(5rem, 1fr));
+  grid-template-columns: minmax(9rem, 3fr) repeat(var(--steps), minmax(3.6rem, 1fr));
 }
 .grid-wide .ing { padding: .45rem .2rem; border-bottom: 1px solid var(--border); }
 .grid-wide .step, .grid-stacked .step {
   padding: .45rem .55rem; border-radius: 10px; background: var(--chip); color: var(--chip-text);
 }
-.grid-wide .step b, .grid-stacked .step b { font-family: var(--font-heading); margin-right: .3rem; }
+.grid-wide .step { text-align: center; font-family: var(--font-heading); font-size: .9rem; }
 .grid-stacked { display: none; list-style: none; padding: 0; margin: 0; }
 .grid-stacked > li { margin-bottom: 1rem; }
 .grid-stacked .step { display: block; font-weight: 600; }

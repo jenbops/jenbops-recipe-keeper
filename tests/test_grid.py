@@ -159,3 +159,31 @@ def test_a_prep_step_with_two_sentences_becomes_two_lines():
     steps = [_t(1, "Preheat oven to 350°F. Grease and flour a Bundt pan.", True), _t(2, "Mix."), _t(3, "Bake 45 minutes.")]
     grid = build_grid([{"position": 1, "step_no": 2}], steps)
     assert [p["text"] for p in grid["prep"]] == ["Preheat oven to 350°F.", "Grease and flour a Bundt pan."]
+
+
+def test_short_labels_are_one_action():
+    from app.grid import short_label
+    assert short_label("Melt the butter in a saucepan.") == "melt"
+    assert short_label("Fold in the flour, cocoa, baking soda and salt.") == "fold in"
+    assert short_label("In a large bowl, combine the first 5 ingredients.") == "combine"
+    assert short_label("In another bowl, whisk eggs and milk.") == "whisk"
+    assert short_label("Combine: Add all ingredients to the crockpot.") == "combine"
+
+
+def test_bake_label_has_temperature_and_time():
+    from app.grid import short_label
+    assert short_label("Bake at 350°F (170°C) for 30 to 40 minutes.") == "bake 350°F 30 to 40 min"
+    # temperature comes from the preheat line when the step does not repeat it
+    assert short_label("Remove from fridge. Bake, uncovered, 30-35 minutes.", "375°") == "bake 375° 30-35 min"
+    assert short_label("Simmer for 10 minutes.") == "simmer 10 min"
+
+
+def test_grid_columns_carry_labels_and_use_the_preheat_temperature():
+    grid = build_grid(CASSEROLE_INGS, CASSEROLE)
+    assert [c["label"] for c in grid["columns"]] == ["combine", "whisk", "bake 375° 30-35 min"]
+
+
+def test_bake_label_prefers_the_oven_temperature_and_keeps_heading_times():
+    from app.grid import short_label
+    assert short_label("Bake until the chicken reaches 165°F, about 10 minutes.", "425°F") == "bake 425°F 10 min"
+    assert short_label("Bake: Brush with oil. Bake for 15–18 minutes.", "400°F") == "bake 400°F 15–18 min"
