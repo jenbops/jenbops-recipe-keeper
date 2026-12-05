@@ -1,4 +1,47 @@
 """Span logic for the recipe grid view. Pure functions: no database, easy to test."""
+import re
+
+# Sentences that belong above the grid: oven preheat and pan preparation.
+# Cooking times and temperatures ("Bake 30 to 40 minutes") are NOT here; they stay in their step.
+_PREP_SENTENCE = re.compile(
+    r"^(preheat|pre-heat|heat (the |your )?oven|grease|butter and flour|butter (a|an|the) |line (a|an|the) |"
+    r"lightly (grease|oil|spray|flour|butter)|spray (a|an|the) |set (a|the) (oven )?rack|position (a|the) (oven )?rack)",
+    re.I,
+)
+_SENTENCES = re.compile(r"(?<=[.!?])\s+(?=[A-Z])")
+
+
+def lift_prep(steps: list[dict]) -> list[dict]:
+    """Move preheat and pan-prep sentences out of cooking steps.
+
+    Returns steps in the same shape: each such sentence becomes its own prep step (same
+    position as the step it came from) and the cooking step keeps its other sentences. A
+    step that is nothing but prep sentences becomes prep lines entirely. The stored step
+    text is never changed; this only affects what the grid shows.
+    """
+    out, seen = [], set()
+    for s in steps:
+        text = s.get("text")
+        if s["is_prep"] and text:  # one line per sentence, like the printed-card layout
+            for sentence in _SENTENCES.split(text.strip()):
+                if sentence not in seen:
+                    seen.add(sentence)
+                    out.append({**s, "text": sentence})
+            continue
+        if not text:
+            out.append(s)
+            continue
+        keep = []
+        for sentence in _SENTENCES.split(text.strip()):
+            if _PREP_SENTENCE.match(sentence):
+                if sentence not in seen:
+                    seen.add(sentence)
+                    out.append({**s, "text": sentence, "is_prep": True})
+            else:
+                keep.append(sentence)
+        if keep:
+            out.append({**s, "text": " ".join(keep)})
+    return out
 
 
 def build_grid(ingredients: list[dict], steps: list[dict]) -> dict:
@@ -13,7 +56,7 @@ def build_grid(ingredients: list[dict], steps: list[dict]) -> dict:
       columns      one per grid step: {"step", "start", "rows", "new"}; start is always 1
       ingredients  the ingredients in grid row order (by step, then position)
     """
-    steps = sorted(steps, key=lambda s: s["position"])
+    steps = sorted(lift_prep(steps), key=lambda s: s["position"])
     cooking = [s for s in steps if not s["is_prep"]]
     first = cooking[0]["position"] if cooking else None
     last = cooking[-1]["position"] if cooking else None
