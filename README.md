@@ -16,7 +16,7 @@ A private, mobile-friendly web app for saving recipes, tagging them, and finding
 - Servings, prep time, and cook time on each recipe
 - Structured ingredients (quantity, unit, name, note), including section labels such as `crust:` and `filling:` that group the list on the recipe page
 - Scale a recipe up or down by servings
-- Optional grid view: enter steps separately, pick the step each ingredient joins, and the recipe page shows ingredients down the left with one column per step (a stacked list on phones); recipes without separate steps look the same as before
+- Optional grid view: enter steps separately, pick the step each ingredient joins, and the recipe page shows ingredients down the left with one column per step (a stacked list on phones); preheat and pan-prep sentences are always shown as their own lines above the grid, while bake and cook times stay in their step; recipes without separate steps look the same as before
 - Shopping list built from recipes: combines matching ingredients, with an "I already have this" checkoff
 - Six selectable color themes (Copper and Teal, Sage and Pearl, Navy and Gold, Orchard, Raspberry, Pearl), saved in a cookie
 - Mobile-first layout with large tap targets
