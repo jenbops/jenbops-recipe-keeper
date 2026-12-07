@@ -17,6 +17,7 @@ A private, mobile-friendly web app for saving recipes, tagging them, and finding
 - Structured ingredients (quantity, unit, name, note), including section labels such as `crust:` and `filling:` that group the list on the recipe page
 - Scale a recipe up or down by servings
 - Optional grid view: enter steps separately, pick the step each ingredient joins, and the recipe page adds a compact grid at the top: ingredients down the left, one column per step headed by a single action ("melt", "mix", "fold in", "bake 350°F 30 to 40 min"), with preheat and pan-prep lines above it (a stacked list on phones). The ingredient list and the full steps stay below as before; recipes without separate steps look the same as before
+- Pasted-recipe cleanup tool: removes web junk (bullets, emojis, hashtags, captions) and proposes grid steps, with a dry run to review first
 - Shopping list built from recipes: combines matching ingredients, with an "I already have this" checkoff
 - Six selectable color themes (Copper and Teal, Sage and Pearl, Navy and Gold, Orchard, Raspberry, Pearl), saved in a cookie
 - Mobile-first layout with large tap targets
@@ -79,6 +80,8 @@ Google Cloud e2-micro Virtual Machine (VM), Debian 12
 │   ├── scaling.py          # scale ingredients by servings
 │   ├── grid.py             # grid view: which ingredient rows each step covers
 │   ├── backfill.py         # fill ingredient rows for older recipes
+│   ├── cleanup.py          # clean pasted text and match ingredients to steps (no database)
+│   ├── convert.py          # command: dry run or apply the cleanup to recipes without steps
 │   ├── themes.py           # the list of themes and the theme cookie
 │   ├── db.py               # database connection
 │   ├── static/             # app.css (shared styles), themes.css (theme colors)
@@ -133,6 +136,28 @@ docker compose run --rm --build test
 Schema changes are numbered files in `db/migrations/`, each written so it is safe to run twice, and mirrored in `db/schema.sql`. `./scripts/migrate.sh` applies the ones that have not run yet and records them in a `schema_migrations` table. The VM runs it automatically on every deploy.
 
 Migration 005 adds the `recipe_steps` table and the `ingredients.step_no` column for the grid view. It only adds; existing recipes are not rewritten.
+
+## Cleaning up pasted recipes
+
+Recipes copied from the web often bring bullets, emojis, markdown symbols, hashtags and captions with them. This tool cleans those recipes and adds the grid steps. It only looks at recipes that have no separate steps yet, so running it twice changes nothing.
+
+1. Back up first: `./scripts/backup-local.sh`
+2. Review the dry run, which writes nothing:
+
+   ```bash
+   docker compose run --rm --build web python -m app.convert --dry-run             # all unconverted recipes
+   docker compose run --rm --build web python -m app.convert --dry-run --original --id 12
+   ```
+
+3. Apply only the recipes you checked, by their id (the number at the end of the recipe's web address):
+
+   ```bash
+   docker compose run --rm --build web python -m app.convert --apply --id 12 13
+   ```
+
+By default the stored ingredients and steps text is left as it was; only the ingredient rows and grid steps are written. Saving that recipe on the Edit page rebuilds the rows from the stored text, so add `--replace-text` to store the cleaned text too. That overwrites the original, which then exists only in your backups.
+
+The matching is a best guess from shared words. Check each recipe afterward and fix any ingredient with the step pickers on the Edit page. A dry run marked `INCOMPLETE` means the steps stop mid-sentence or on a heading, usually from a cut-off paste.
 
 ## Releases and deployment
 
