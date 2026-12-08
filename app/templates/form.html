@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 <p><a href="{% if r %}/r/{{ r.id }}{% else %}/{% endif %}" class="back">← Cancel</a></p>
-<h2>{% if r %}Edit recipe{% else %}New recipe{% endif %}</h2>
+<h1>{% if r %}Edit recipe{% else %}New recipe{% endif %}</h1>
 
 <form method="post" action="{% if r %}/r/{{ r.id }}/edit{% else %}/r/new{% endif %}">
   <label>Title

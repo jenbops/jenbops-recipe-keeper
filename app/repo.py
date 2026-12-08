@@ -106,8 +106,10 @@ def delete_recipe(rid: int) -> bool:
     return row is not None
 
 
-def list_recipes(q: str | None = None, tags: list[str] | None = None):
+def list_recipes(q: str | None = None, tags: list[str] | None = None, saved: bool = False):
     where, params = [], []
+    if saved:
+        where.append("r.is_favorite")
     if q:
         where.append("r.search_vector @@ websearch_to_tsquery('english', %s)")
         params.append(q)
@@ -121,7 +123,7 @@ def list_recipes(q: str | None = None, tags: list[str] | None = None):
         )
         params += [tags, len(tags)]
     sql = (
-        f"SELECT r.id, r.title, {TAGS_AGG} AS tags "
+        f"SELECT r.id, r.title, r.servings, r.prep_minutes, r.cook_minutes, r.is_favorite, {TAGS_AGG} AS tags "
         "FROM recipes r "
         "LEFT JOIN recipe_tags rt ON rt.recipe_id = r.id "
         "LEFT JOIN tags t ON t.id = rt.tag_id "
@@ -157,6 +159,32 @@ def get_recipe(rid: int):
             (rid,),
         ).fetchall()
     return recipe
+
+
+def set_favorite(rid: int, saved: bool):
+    """Save or unsave. Returns the recipe's id and title, or None if there is no such recipe.
+
+    updated_at is left alone, so saving a recipe does not change which one is featured.
+    """
+    with get_conn() as conn:
+        return conn.execute(
+            "UPDATE recipes SET is_favorite = %s WHERE id = %s RETURNING id, title, is_favorite",
+            (saved, rid),
+        ).fetchone()
+
+
+def featured_recipe():
+    """The most recently updated recipe (ties go to the newest id), so the pick is stable."""
+    with get_conn() as conn:
+        return conn.execute(
+            "SELECT id, title, servings, prep_minutes, cook_minutes, notes FROM recipes "
+            "ORDER BY updated_at DESC, id DESC LIMIT 1"
+        ).fetchone()
+
+
+def count_recipes() -> int:
+    with get_conn() as conn:
+        return conn.execute("SELECT count(*) AS n FROM recipes").fetchone()["n"]
 
 
 def list_tags():

@@ -1,14 +1,41 @@
 {% if recipes %}
-<ul class="list">
+<ul class="cards">
   {% for r in recipes %}
   <li>
-    <a href="/r/{{ r.id }}">
-      <strong>{{ r.title }}</strong><br>
-      <span class="tags">{% for t in r.tags %}<em>{{ t }}</em>{% endfor %}</span>
+    <a class="card" href="/r/{{ r.id }}">
+      <span class="art" aria-hidden="true">{{ r.title[:1] | upper }}</span>
+      <span class="body">
+        <strong>{{ r.title }}</strong>
+        {% set minutes = (r.prep_minutes or 0) + (r.cook_minutes or 0) %}
+        {% if minutes or r.servings %}
+        <span class="meta">
+          {% if minutes %}<span>{{ minutes }} min</span>{% endif %}
+          {% if r.servings %}<span>Serves {{ r.servings }}</span>{% endif %}
+        </span>
+        {% endif %}
+        <span class="tags">{% for t in r.tags[:3] %}<em>{{ t }}</em>{% endfor %}</span>
+      </span>
     </a>
+    {% include "_bookmark.html" %}
   </li>
   {% endfor %}
 </ul>
+{% elif q or selected %}
+<div class="empty">
+  <h3>No recipes found</h3>
+  <p>Try another search or clear your filters.</p>
+  <a class="btn" href="{{ '/?saved=1' if saved else '/' }}">Clear search</a>
+</div>
+{% elif saved %}
+<div class="empty">
+  <h3>No saved recipes yet</h3>
+  <p>Use the heart on a recipe card to keep it here.</p>
+  <a class="btn" href="/">See all recipes</a>
+</div>
 {% else %}
-<p class="empty">No recipes match.</p>
+<div class="empty">
+  <h3>No recipes yet</h3>
+  <p>Add your first recipe to start your cookbook.</p>
+  <a class="btn" href="/r/new">Add recipe</a>
+</div>
 {% endif %}

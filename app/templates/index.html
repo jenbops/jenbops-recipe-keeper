@@ -1,16 +1,63 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block width %}wide{% endblock %}
 {% block content %}
-<p><a class="btn primary" href="/r/new">+ New recipe</a></p>
-<form hx-get="/partials/list" hx-trigger="input changed delay:300ms, change" hx-target="#results">
-  <input type="search" name="q" value="{{ q }}" placeholder="Search recipes…" autocomplete="off">
-  <div class="chips">
-    {% for t in all_tags %}
-    <label class="chip">
-      <input type="checkbox" name="tag" value="{{ t.name }}" {% if t.name in selected %}checked{% endif %}>
-      <span>{{ t.name }} ({{ t.recipes }})</span>
-    </label>
-    {% endfor %}
+{% if saved %}
+<input type="hidden" name="saved" value="1" form="search-form">
+<section class="welcome">
+  <h1>Saved recipes</h1>
+</section>
+{% else %}
+<section class="welcome with-count">
+  <div>
+    <p class="eyebrow" id="today"></p>
+    <h1>What are we cooking?</h1>
+    <p class="lead">Your favorite recipes, ready when inspiration strikes.</p>
   </div>
-</form>
-<div id="results">{% include "_list.html" %}</div>
+  <p class="count"><strong>{{ total }}</strong> recipe{{ '' if total == 1 else 's' }} collected</p>
+</section>
+{% endif %}
+
+{% if featured %}
+<section class="featured" aria-labelledby="featured-title">
+  <div>
+    <p class="pill">Cook this tonight</p>
+    <h2 id="featured-title">{{ featured.title }}</h2>
+    {% if featured.description %}<p>{{ featured.description }}</p>{% endif %}
+    {% set minutes = (featured.prep_minutes or 0) + (featured.cook_minutes or 0) %}
+    {% if minutes or featured.servings %}
+    <ul class="meta">
+      {% if minutes %}<li>{{ icon('clock') }}{{ minutes }} min</li>{% endif %}
+      {% if featured.servings %}<li>Serves {{ featured.servings }}</li>{% endif %}
+    </ul>
+    {% endif %}
+  </div>
+  <a class="btn view" href="/r/{{ featured.id }}">View recipe {{ icon('chevron') }}</a>
+</section>
+{% endif %}
+
+<section class="collection" aria-labelledby="collection-title">
+  <p class="eyebrow">Your collection</p>
+  <h2 id="collection-title">{{ 'Kept for later' if saved else 'Recipes to make next' }}</h2>
+  {% if tags %}
+  {% macro chip(t) %}
+  <label class="chip">
+    <input type="checkbox" name="tag" value="{{ t.name }}" form="search-form" {% if t.name in selected %}checked{% endif %}>
+    <span>{{ t.name }} ({{ t.recipes }})</span>
+  </label>
+  {% endmacro %}
+  <div class="chips" role="group" aria-label="Filter by tag" hx-get="/partials/list" hx-trigger="change"
+       hx-include="#q, [name='tag'], [name='saved']" hx-target="#results">
+    <a class="all" id="all-chip" href="{{ '/?saved=1' if saved else '/' }}">{{ 'All saved' if saved else 'All recipes' }}</a>
+    {% for t in tags[:6] %}{{ chip(t) }}{% endfor %}
+    {% if tags[6:] %}
+    <details {% if tags[6:] | selectattr('name', 'in', selected) | list %}open{% endif %}>
+      <summary>More tags</summary>
+      <div>{% for t in tags[6:] %}{{ chip(t) }}{% endfor %}</div>
+    </details>
+    {% endif %}
+  </div>
+  {% endif %}
+  <div id="results" aria-live="polite">{% include "_list.html" %}</div>
+</section>
 {% endblock %}

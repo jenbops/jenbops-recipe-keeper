@@ -2,7 +2,7 @@
 {% for line in lines %}
 {% if line.section != ns.current %}
 {% if ns.open %}</ul>{% endif %}
-{% if line.section %}<h4 class="section">{{ line.section }}</h4>{% endif %}
+{% if line.section %}<h3 class="section">{{ line.section }}</h3>{% endif %}
 <ul class="ingredients">
 {% set ns.current = line.section %}{% set ns.open = true %}
 {% endif %}

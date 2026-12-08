@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS recipes (
     servings      INTEGER CHECK (servings > 0),
     prep_minutes  INTEGER CHECK (prep_minutes >= 0),
     cook_minutes  INTEGER CHECK (cook_minutes >= 0),
+    is_favorite   BOOLEAN NOT NULL DEFAULT false,
     -- search_vector: PostgreSQL builds a searchable index of words from these columns automatically
     search_vector tsvector GENERATED ALWAYS AS (
         to_tsvector('english', title || ' ' || ingredients || ' ' || steps)
