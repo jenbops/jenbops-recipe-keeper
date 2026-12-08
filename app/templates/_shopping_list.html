@@ -12,5 +12,5 @@
 {% if not to_buy and not have %}
 <p class="hint">Your shopping list is empty. Open a recipe and choose "Add to shopping list".</p>
 {% endif %}
-{% if to_buy %}<h3>To buy</h3><ul class="shopping">{% for i in to_buy %}{{ row(i) }}{% endfor %}</ul>{% endif %}
-{% if have %}<h3>Already have</h3><ul class="shopping">{% for i in have %}{{ row(i) }}{% endfor %}</ul>{% endif %}
+{% if to_buy %}<h2>To buy</h2><ul class="shopping">{% for i in to_buy %}{{ row(i) }}{% endfor %}</ul>{% endif %}
+{% if have %}<h2>Already have</h2><ul class="shopping">{% for i in have %}{{ row(i) }}{% endfor %}</ul>{% endif %}

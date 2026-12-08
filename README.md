@@ -19,8 +19,10 @@ A private, mobile-friendly web app for saving recipes, tagging them, and finding
 - Optional grid view: enter steps separately, pick the step each ingredient joins, and the recipe page adds a compact grid at the top: ingredients down the left, one column per step headed by a single action ("melt", "mix", "fold in", "bake 350°F 30 to 40 min"), with preheat and pan-prep lines above it (a stacked list on phones). The ingredient list and the full steps stay below as before; recipes without separate steps look the same as before
 - Pasted-recipe cleanup tool: removes web junk (bullets, emojis, hashtags, captions) and proposes grid steps, with a dry run to review first
 - Shopping list built from recipes: combines matching ingredients, with an "I already have this" checkoff
-- Six selectable color themes (Copper and Teal, Sage and Pearl, Navy and Gold, Orchard, Raspberry, Pearl), saved in a cookie
-- Mobile-first layout with large tap targets
+- Three color themes (Cookbook, the default; Navy and Gold; Pearl), saved in a cookie
+- Cookbook-style home screen: a featured recipe (the most recently updated), tag filters, recipe cards, a sidebar on larger screens and bottom navigation on phones
+- Save recipes with the heart button and find them in the Saved view
+- Mobile-first layout with large tap targets and visible keyboard focus
 - A JavaScript Object Notation (JSON) interface with interactive docs at `/docs`
 
 ## Architecture
@@ -48,7 +50,7 @@ Google Cloud e2-micro Virtual Machine (VM), Debian 12
 |---|---|
 | App | Python 3.14, FastAPI, Jinja2 templates, htmx |
 | Database | PostgreSQL 17 (full-text search, many-to-many tags) |
-| Look and feel | One shared stylesheet with theme variables (`app/static/`); Lora headings, Source Sans 3 body text, and Nunito Sans interface text from Google Fonts |
+| Look and feel | One shared stylesheet with theme variables (`app/static/`); from Google Fonts: Instrument Serif headings and DM Sans text in the Cookbook theme; Lora, Source Sans 3 and Nunito Sans in the other themes |
 | Tests | pytest in Docker against a throwaway PostgreSQL database |
 | Containers | Docker, Docker Compose (OrbStack locally) |
 | Continuous integration and delivery | Google Cloud Build runs the tests; a tag push publishes an approved release that the VM deploys by itself |
@@ -84,11 +86,11 @@ Google Cloud e2-micro Virtual Machine (VM), Debian 12
 │   ├── convert.py          # command: dry run or apply the cleanup to recipes without steps
 │   ├── themes.py           # the list of themes and the theme cookie
 │   ├── db.py               # database connection
-│   ├── static/             # app.css (shared styles), themes.css (theme colors)
+│   ├── static/             # app.css (shared styles), themes.css (theme colors), app.js (date, filters, errors)
 │   └── templates/          # Jinja2 page templates
 ├── db/
 │   ├── schema.sql          # full schema, used for new databases and tests
-│   └── migrations/         # numbered, safe-to-rerun changes (001 to 005)
+│   └── migrations/         # numbered, safe-to-rerun changes (001 to 006)
 ├── tests/                  # pytest tests
 ├── deploy/                 # systemd service and timer for the VM's release watcher
 ├── ansible/
@@ -137,6 +139,8 @@ Schema changes are numbered files in `db/migrations/`, each written so it is saf
 
 Migration 005 adds the `recipe_steps` table and the `ingredients.step_no` column for the grid view. It only adds; existing recipes are not rewritten.
 
+Migration 006 adds `recipes.is_favorite` for saved recipes. Existing recipes start as not saved.
+
 ## Cleaning up pasted recipes
 
 Recipes copied from the web often bring bullets, emojis, markdown symbols, hashtags and captions with them. This tool cleans those recipes and adds the grid steps. It only looks at recipes that have no separate steps yet, so running it twice changes nothing.
@@ -184,7 +188,7 @@ recipes ──< ingredients
 shopping_items  (standalone; remembers which recipes it came from)
 ```
 
-- `recipes`: title, ingredients (the original text, kept untouched), steps, source_url, notes, servings, prep and cook minutes, timestamps, and a generated `search_vector` column indexed with a Generalized Inverted Index (GIN)
+- `recipes`: title, ingredients (the original text, kept untouched), steps, source_url, notes, servings, prep and cook minutes, a saved flag (`is_favorite`), timestamps, and a generated `search_vector` column indexed with a Generalized Inverted Index (GIN)
 - `tags`: unique, lowercased names
 - `recipe_tags`: join table; deleting a recipe removes its links
 - `ingredients`: one row per ingredient line, with position, quantity, unit, name, note, the original text, and an optional section label (`Crust`, `Filling`); rebuilt from the recipe text on every save; `step_no` is the step the ingredient joins in the grid view
@@ -198,6 +202,7 @@ shopping_items  (standalone; remembers which recipes it came from)
 | GET | `/` | Web app: list, search, tag filter |
 | GET/POST | `/r/new` | Add a recipe |
 | GET | `/r/{id}` | View a recipe |
+| POST | `/r/{id}/favorite` | Save or unsave a recipe |
 | GET/POST | `/r/{id}/edit` | Edit a recipe |
 | POST | `/r/{id}/delete` | Delete a recipe |
 | GET | `/r/{id}/ingredients` | Ingredient list scaled to a chosen number of servings |

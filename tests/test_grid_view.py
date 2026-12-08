@@ -58,7 +58,7 @@ def test_recipe_without_steps_renders_as_before(client):
     html = client.get(f"/r/{rid}").text
     assert "grid-wide" not in html and "prep-lines" not in html
     assert '<ul class="ingredients">' in html
-    assert "<h3>Steps</h3>" in html and "mix well" in html
+    assert "<h2>Steps</h2>" in html and "mix well" in html
 
 
 def test_deleting_a_recipe_deletes_its_steps(client):
@@ -135,7 +135,7 @@ def test_grid_is_on_top_and_the_original_page_is_still_there(client):
     rid = int(client.post("/r/new", data=form, follow_redirects=False).headers["location"].split("/")[-1])
     html = client.get(f"/r/{rid}").text
     # grid first, then the Ingredients section, then the full steps
-    assert html.index("grid-wide") < html.index("<h3>Ingredients</h3>") < html.index("<h3>Steps</h3>")
+    assert html.index("grid-wide") < html.index("<h2>Ingredients</h2>") < html.index("<h2>Steps</h2>")
     # the plain ingredient list and the full original steps are untouched
     # three places: the plain list, the wide grid and the stacked phone list
     assert html.count("1/2 cup butter") == 3 and '<ul class="ingredients">' in html
@@ -154,4 +154,4 @@ def test_scaling_updates_the_grid_and_the_plain_list(client):
 
 def test_grid_recipe_with_no_free_text_steps_has_no_empty_steps_heading(client):
     rid = make_brownies(client)
-    assert "<h3>Steps</h3>" not in client.get(f"/r/{rid}").text
+    assert "<h2>Steps</h2>" not in client.get(f"/r/{rid}").text

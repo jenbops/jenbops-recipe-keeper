@@ -1,20 +1,17 @@
 from pathlib import Path
 
 THEMES = {
-    "copper": "Copper & Teal",
-    "sage": "Sage & Pearl",
+    "cookbook": "Cookbook",
     "navy": "Navy & Gold",
-    "orchard": "Orchard",
-    "raspberry": "Raspberry",
     "pearl": "Pearl",
 }
-DEFAULT = "copper"
+DEFAULT = "cookbook"
 
 # Changes whenever a stylesheet changes, so browsers fetch the new file instead of
 # showing a cached old one: the pages link to /static/app.css?v=<this>
 _STATIC = Path(__file__).parent / "static"
 ASSET_VERSION = str(
-    max(int((_STATIC / name).stat().st_mtime) for name in ("app.css", "themes.css"))
+    max(int((_STATIC / name).stat().st_mtime) for name in ("app.css", "themes.css", "app.js"))
 )
 
 

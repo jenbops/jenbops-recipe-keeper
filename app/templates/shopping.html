@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 <p><a href="/">← All recipes</a></p>
-<h2>Shopping list</h2>
+<h1>Shopping list</h1>
 <div id="shopping">{% include "_shopping_list.html" %}</div>
 {% if to_buy or have %}
 <form method="post" action="/shopping/clear" onsubmit="return confirm('Clear the whole list?')">

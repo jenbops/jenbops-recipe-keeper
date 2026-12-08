@@ -1,4 +1,6 @@
+import re
 from pathlib import Path
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, Form, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -93,14 +95,28 @@ def _lines(recipe, servings=None):
         base = target = 1  # no original servings known: show the lines unchanged
     return scale_rows(recipe["ingredient_rows"], base, target)
 
+def _first_sentence(notes: str | None) -> str | None:
+    # only a real sentence: pasted nutrition tables and headings are not a description
+    lines = (notes or "").strip().splitlines()
+    match = re.match(r"(.{15,}?[.!?])(\s|$)", lines[0].strip()) if lines else None
+    return match.group(1) if match else None
+
+
 @router.get("/", response_class=HTMLResponse)
-def home(request: Request, q: str = "", tag: list[str] = Query(default=[])):
+def home(request: Request, q: str = "", tag: list[str] = Query(default=[]), saved: bool = False):
+    featured = None if saved else repo.featured_recipe()
+    if featured:
+        featured["description"] = _first_sentence(featured["notes"])
+    used = [t for t in repo.list_tags() if t["recipes"]]
     return templates.TemplateResponse(
         request,
         "index.html",
         {
-            "recipes": repo.list_recipes(q, tag),
-            "all_tags": repo.list_tags(),
+            "recipes": repo.list_recipes(q, tag, saved),
+            "saved": saved,
+            "featured": featured,
+            "total": repo.count_recipes(),
+            "tags": sorted(used, key=lambda t: (-t["recipes"], t["name"])),  # most used first
             "q": q,
             "selected": tag,
         },
@@ -108,10 +124,26 @@ def home(request: Request, q: str = "", tag: list[str] = Query(default=[])):
 
 
 @router.get("/partials/list", response_class=HTMLResponse)
-def list_partial(request: Request, q: str = "", tag: list[str] = Query(default=[])):
-    return templates.TemplateResponse(
-        request, "_list.html", {"recipes": repo.list_recipes(q, tag)}
+def list_partial(request: Request, q: str = "", tag: list[str] = Query(default=[]), saved: bool = False):
+    response = templates.TemplateResponse(
+        request, "_list.html",
+        {"recipes": repo.list_recipes(q, tag, saved), "q": q, "selected": tag, "saved": saved},
     )
+    # keep the address bar in step (/?q=...&tag=...), so Back and reload keep the filters
+    query = urlencode([("saved", 1)] * saved + [("q", q)] * bool(q) + [("tag", t) for t in tag])
+    response.headers["HX-Replace-Url"] = f"/?{query}" if query else "/"
+    return response
+
+
+@router.post("/r/{recipe_id}/favorite", response_class=HTMLResponse)
+def favorite(request: Request, recipe_id: int, saved: bool = Form(...)):
+    # the form says which state it wants, so pressing twice cannot flip it back by accident
+    recipe = repo.set_favorite(recipe_id, saved)
+    if recipe is None:
+        raise HTTPException(status_code=404, detail="Recipe not found")
+    if request.headers.get("HX-Request"):  # htmx swaps just the bookmark
+        return templates.TemplateResponse(request, "_bookmark.html", {"r": recipe})
+    return RedirectResponse("/", status_code=303)  # the same button without JavaScript
 
 
 # NOTE: /r/new must come BEFORE /r/{recipe_id}, or "new" would be read as an id

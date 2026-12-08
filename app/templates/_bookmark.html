@@ -1,0 +1,7 @@
+{% from "_icons.html" import icon %}
+<form class="bookmark" method="post" action="/r/{{ r.id }}/favorite"
+      hx-post="/r/{{ r.id }}/favorite" hx-swap="outerHTML" hx-disabled-elt="find button">
+  <input type="hidden" name="saved" value="{{ 'false' if r.is_favorite else 'true' }}">
+  {% set label = ('Remove ' ~ r.title ~ ' from saved') if r.is_favorite else ('Save ' ~ r.title) %}
+  <button type="submit" class="{{ 'on' if r.is_favorite else '' }}" aria-label="{{ label }}" title="{{ label }}">{{ icon('heart') }}</button>
+</form>

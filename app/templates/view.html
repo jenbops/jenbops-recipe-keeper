@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 <a class="back" href="/">← All recipes</a>
-<h2>{{ r.title }}</h2>
+<h1>{{ r.title }}</h1>
 {% set bits = [] %}
 {% if r.servings is not none %}{% set _ = bits.append("Serves " ~ r.servings) %}{% endif %}
 {% if r.prep_minutes is not none %}{% set _ = bits.append("Prep: " ~ r.prep_minutes ~ " min") %}{% endif %}
@@ -15,7 +15,7 @@
 <section class="panel grid-panel"><div id="grid-view">{% include "_grid.html" %}</div></section>
 {% endif %}
 <section class="panel">
-<h3>Ingredients</h3>
+<h2>Ingredients</h2>
 {% if r.servings %}
 <form class="scaler" hx-get="/r/{{ r.id }}/ingredients" hx-target="#ingredients"
       hx-trigger="input delay:300ms" onsubmit="return false">
@@ -28,10 +28,10 @@
 <div id="ingredients">{% include "_ingredients.html" %}</div>
 </section>
 {% if r.steps or not grid %}
-<h3>Steps</h3>
+<h2>Steps</h2>
 <div class="text">{{ r.steps }}</div>
 {% endif %}
-{% if r.notes %}<h3>Notes</h3><div class="text">{{ r.notes }}</div>{% endif %}
+{% if r.notes %}<h2>Notes</h2><div class="text">{{ r.notes }}</div>{% endif %}
 
 <form method="post" action="/shopping/add/{{ r.id }}" class="add-to-list">
   {% if r.servings %}

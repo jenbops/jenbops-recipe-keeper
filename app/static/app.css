@@ -13,28 +13,14 @@ html {
 }
 body {
   font-family: var(--font-body);
-  max-width: 42rem; margin: 0 auto; padding: 1.25rem 1rem 3rem;
-  line-height: 1.5; color: var(--text);
+  margin: 0; line-height: 1.5; color: var(--text);
 }
-h1, h2, h3, h4 { font-family: var(--font-heading); font-weight: 600; color: var(--accent); }
+h1, h2, h3, h4 { font-family: var(--font-heading); font-weight: 600; color: var(--heading, var(--accent)); }
 h1 { font-size: 2.1rem; margin: .25rem 0 .75rem; }
-h1 a { color: inherit; text-decoration: none; }
 
-nav.main a, button, .btn, input, select, textarea, label,
+.side-nav, .bottom-nav, .meta, .eyebrow, summary, .chips .all, button, .btn, input, select, textarea, label,
 .tags em, .theme-picker, ul.stats {
   font-family: var(--font-ui);
-}
-
-/* top navigation pills */
-nav.main { display: flex; gap: .5rem; margin: 0 0 1.25rem; }
-nav.main a {
-  min-height: 44px; display: inline-flex; align-items: center; padding: 0 1.1rem;
-  border-radius: 999px; background: var(--card); color: var(--text);
-  text-decoration: none; font-weight: 500;
-}
-nav.main a[aria-current="page"] {
-  background: linear-gradient(180deg, var(--btn-from), var(--btn-to));
-  color: var(--btn-text); font-weight: 600;
 }
 
 /* text boxes, including the search box */
@@ -55,13 +41,6 @@ label { display: block; margin: 1rem 0 .25rem; font-weight: 600; color: var(--mu
 }
 .chip input:checked + span { border-color: var(--accent); font-weight: 600; }
 
-/* recipe list as cards */
-.list { list-style: none; padding: 0; }
-.list a {
-  display: block; padding: 1rem 1.1rem; margin-bottom: .75rem; border-radius: 16px;
-  background: var(--card); color: inherit; text-decoration: none;
-  box-shadow: var(--card-shadow); outline: var(--card-stitch); outline-offset: -7px;
-}
 .tags em {
   font-size: .8rem; margin-right: .4rem; padding: .1rem .5rem; font-style: normal;
   border: 1px solid var(--accent); color: var(--accent); border-radius: 999px;
@@ -98,16 +77,16 @@ a.back { display: inline-flex; align-items: center; min-height: 44px; color: var
 .times { color: var(--muted); }
 .panel {
   margin: 1.25rem 0; padding: 1.1rem 1.2rem; border-radius: 16px; background: var(--card);
-  box-shadow: var(--card-shadow); outline: var(--card-stitch); outline-offset: -7px;
+  box-shadow: var(--card-shadow);
 }
-.panel h3 { margin-top: 0; }
+.panel h2 { margin-top: 0; }
 
 /* shopping list rows */
 ul.shopping { list-style: none; padding: 0; display: flex; flex-direction: column; gap: .6rem; }
 ul.shopping li {
   display: flex; justify-content: space-between; align-items: center; gap: .75rem;
   min-height: 52px; padding: .5rem .9rem; border-radius: 14px; background: var(--card);
-  box-shadow: var(--card-shadow); outline: var(--card-stitch); outline-offset: -5px;
+  box-shadow: var(--card-shadow);
 }
 ul.shopping label { display: flex; align-items: center; gap: .75rem; flex: 1; margin: 0; font-weight: 400; color: var(--text); }
 ul.shopping input[type=checkbox] { width: 24px; height: 24px; margin: 0; }
@@ -121,10 +100,10 @@ ul.shopping .done { text-decoration: line-through; color: var(--muted); }
 ul.stats { list-style: none; padding: 0; margin: 1rem 0; display: flex; flex-wrap: wrap; gap: .6rem; }
 ul.stats li {
   padding: .6rem .95rem; border-radius: 14px; background: var(--card); font-weight: 600;
-  box-shadow: var(--card-shadow); outline: var(--card-stitch); outline-offset: -5px;
+  box-shadow: var(--card-shadow);
 }
-/* theme picker at the bottom of every page */
-.theme-picker { display: flex; align-items: center; gap: .6rem; margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+/* theme picker: bottom of the sidebar, or end of the page on phones */
+.theme-picker { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--border); }
 .theme-picker label { margin: 0; font-size: .85rem; }
 .theme-picker select {
   min-height: 44px; padding: 0 .8rem; font-family: var(--font-ui); font-size: 1rem; border-radius: 12px;
@@ -134,16 +113,12 @@ ul.stats li {
 /* texture layers: fixed behind the page, hidden unless the theme asks for them */
 .tx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; display: none; }
 .tx-grain { display: block; mix-blend-mode: overlay; opacity: .32; }
-h4.section { margin: 1rem 0 .25rem; opacity: .8; }
-[data-theme="sage"] .tx-grain  { mix-blend-mode: multiply; opacity: .22; }
+h3.section { margin: 1rem 0 .25rem; font-size: 1rem; opacity: .85; }
 [data-theme="pearl"] .tx-grain { mix-blend-mode: multiply; opacity: .20; }
+[data-theme="cookbook"] .tx-grain { mix-blend-mode: multiply; opacity: .14; }
 
-[data-theme="copper"] .tx-copper { display: block; }
-[data-theme="orchard"] .tx-orchard { display: block; mix-blend-mode: soft-light; opacity: .55; }
 [data-theme="navy"] .tx-navy-fold { display: block; mix-blend-mode: overlay; opacity: .38; }
 [data-theme="navy"] .tx-navy-shine { display: block; mix-blend-mode: screen; opacity: .18; }
-[data-theme="raspberry"] .tx-rasp-fold { display: block; mix-blend-mode: overlay; opacity: .38; }
-[data-theme="raspberry"] .tx-rasp-shine { display: block; mix-blend-mode: screen; opacity: .18; }
 
 /* recipe grid view */
 ul.prep-lines { list-style: none; padding: 0; margin: 0 0 1rem; display: flex; flex-direction: column; gap: .4rem; }
@@ -172,3 +147,233 @@ fieldset.step-picks select {
   width: 100%; min-height: 44px; margin-top: .25rem; padding: 0 .6rem; font-family: var(--font-ui); font-size: 1rem;
   border-radius: 12px; border: 1px solid var(--search-border); background: var(--search-bg); color: var(--search-text);
 }
+
+/* ---------- app shell ---------- */
+.icon { flex: none; }
+.shell { --side: 232px; }
+.sidebar {
+  position: fixed; inset: 0 auto 0 0; width: var(--side); box-sizing: border-box; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 1.5rem; padding: 1.5rem 1rem;
+  background: var(--sidebar, var(--card)); border-right: 1px solid var(--border);
+}
+.brand { font-family: var(--font-heading); font-weight: 600; font-size: 1.35rem; color: var(--heading, var(--accent)); text-decoration: none; }
+.side-nav { display: flex; flex-direction: column; gap: .25rem; }
+.side-nav a {
+  display: flex; align-items: center; gap: .75rem; min-height: 44px; padding: 0 .75rem;
+  border-radius: 10px; border-left: 3px solid transparent; color: var(--text); text-decoration: none; font-weight: 600;
+}
+.side-nav a:hover { background: var(--bg); }
+.side-nav a[aria-current="page"] {
+  background: var(--nav-active-bg, var(--chip)); color: var(--nav-active-text, var(--chip-text));
+  border-left-color: currentColor;
+}
+.page { margin-left: var(--side); }
+.topbar {
+  position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 1rem;
+  padding: 1.1rem clamp(1.25rem, 4vw, 3.5rem); border-bottom: 1px solid var(--border);
+  background: var(--bg); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px);
+}
+.topbar .brand { display: none; }
+.search { flex: 1; max-width: 30rem; position: relative; }
+.search .icon { position: absolute; left: .8rem; top: 50%; transform: translateY(-50%); color: var(--placeholder); pointer-events: none; }
+.search input[type=search] { padding-left: 2.7rem; min-height: 44px; border-color: transparent; background: transparent; color: var(--text); }
+.search input[type=search]::placeholder, .search .icon { color: var(--muted); }
+.top-add { margin-left: auto; gap: .4rem; white-space: nowrap; border-radius: 10px; min-height: 48px; }
+main { box-sizing: border-box; margin: 0 auto; padding: 1.75rem clamp(1.25rem, 3vw, 2.5rem) 4rem; }
+main.narrow { max-width: 54rem; }
+main.wide { max-width: 1220px; }
+main h1 { font-size: 2rem; line-height: 1.2; margin: .5rem 0 .75rem; }
+.skip { position: absolute; left: -999px; z-index: 10; padding: .75rem 1rem; background: var(--card); }
+.skip:focus { left: .5rem; top: .5rem; }
+.bottom-nav { display: none; }
+.btn.primary:hover { background: var(--btn-hover, var(--btn-to)); }
+
+/* ---------- home ---------- */
+.eyebrow { margin: 0; min-height: 1.2em; font-size: .78rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+main .welcome h1 { font-size: clamp(2.3rem, 5vw, 3.6rem); margin: .25rem 0; }
+.welcome .lead { margin: 0; font-size: 1.15rem; }
+.with-count { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; }
+.welcome .count { margin: 0; padding: 0 .25rem .6rem; border-bottom: 1px solid var(--border); color: var(--muted); font-size: .85rem; }
+.welcome .count strong { font-family: var(--font-heading); font-weight: 500; font-size: 2rem; color: var(--text); margin-right: .5rem; }
+.featured {
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.5rem;
+  min-height: 330px; box-sizing: border-box; margin: 2rem 0 2.5rem; padding: clamp(1.5rem, 4vw, 3rem);
+  border-radius: 24px; border: 1px solid var(--border); color: var(--feature-text, var(--btn-text));
+  background: var(--feature-bg, linear-gradient(135deg, var(--btn-from), var(--btn-to)));
+  box-shadow: 0 18px 40px rgba(40,30,20,.14);
+}
+.featured .pill {
+  display: inline-block; margin: 0 0 .75rem; padding: .45rem 1rem; border-radius: 999px; background: rgba(255,255,255,.16);
+  font-family: var(--font-ui); font-size: .75rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+}
+.featured .meta { margin-top: 1rem; }
+.featured .meta li { display: flex; align-items: center; gap: .4rem; }
+.featured .meta li + li { padding-left: 1rem; border-left: 1px solid currentColor; }
+.btn.view { gap: .75rem; border: 0; border-radius: 12px; background: var(--card); color: var(--text); font-weight: 700; }
+.featured > div { max-width: 34rem; }
+.featured h2 { margin: .4rem 0; font-size: clamp(2rem, 4.5vw, 3.2rem); line-height: 1.1; color: inherit; overflow-wrap: anywhere; }
+.meta { display: flex; flex-wrap: wrap; gap: .25rem 1rem; padding: 0; margin: 0; list-style: none; font-size: .9rem; }
+.collection > h2 { margin: .25rem 0 0; font-size: 1.7rem; }
+
+/* filter chips */
+.chips { align-items: flex-start; }
+.chips .chip { margin: 0; position: relative; }
+.chips .chip span, .chips .all, .chips summary {
+  display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 0 1rem;
+  border-radius: 999px; border: 1px solid var(--border); white-space: nowrap; cursor: pointer; text-decoration: none; font-weight: 600;
+}
+.chips .chip span, .chips .all, .chips summary { background: transparent; color: var(--text); }
+.chips details[open] { flex-basis: 100%; }
+.chips details > div { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+.chips .chip input:checked + span,
+.chips:not(:has(input:checked)) .all {
+  background: linear-gradient(180deg, var(--btn-from), var(--btn-to)); color: var(--btn-text); border-color: transparent;
+}
+.chips .chip input:checked + span { text-decoration: underline; text-underline-offset: 4px; }
+
+/* recipe cards */
+.cards { list-style: none; padding: 0; margin: 1.25rem 0; display: grid; gap: 1.25rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cards li { display: flex; position: relative; }
+.bookmark { position: absolute; top: .6rem; right: .6rem; margin: 0; }
+.bookmark button {
+  display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; cursor: pointer;
+  border-radius: 12px; border: 1px solid var(--search-border); background: var(--card); color: var(--text);
+}
+.bookmark button.on { background: var(--btn-from); border-color: var(--btn-from); color: var(--btn-text); }
+.bookmark button.on .icon { fill: currentColor; }
+.problem { margin: 0; padding: .75rem 1.25rem; color: var(--danger); background: var(--card); border-bottom: 2px solid var(--danger); }
+.card {
+  display: flex; flex-direction: column; flex: 1; overflow: hidden; border-radius: 15px;
+  border: 1px solid var(--border); background: var(--card); color: var(--text); text-decoration: none;
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.card .art {
+  display: flex; align-items: center; justify-content: center; height: 7.5rem;
+  font-family: var(--font-heading); font-size: 3.2rem;
+  background: var(--art-bg, var(--chip)); color: var(--art-text, var(--chip-text));
+}
+.card .body { display: flex; flex-direction: column; gap: .5rem; padding: .9rem 1rem 1.1rem; }
+.card strong { font-family: var(--font-heading); font-size: 1.15rem; line-height: 1.3; overflow-wrap: anywhere; }
+.card .meta { color: var(--muted); }
+.card .tags { display: flex; flex-wrap: wrap; gap: .35rem; }
+.card .tags em { margin: 0; }
+@media (hover: hover) { .card:hover { transform: translateY(-3px); box-shadow: 0 6px 16px rgba(0,0,0,.14); } }
+.empty { margin: 1.25rem 0; padding: 2rem 1rem; text-align: center; border: 1px dashed var(--border); border-radius: 15px; background: var(--card); }
+.empty h3 { margin: 0; }
+.empty .btn { justify-content: center; }
+
+/* keyboard focus */
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible,
+textarea:focus-visible, summary:focus-visible, .list a:focus-visible,
+.chip input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.featured a:focus-visible { outline-color: var(--feature-text, var(--btn-text)); }
+
+/* ---------- tablet ---------- */
+@media (max-width: 1020px) {
+  .shell { --side: 196px; }
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ---------- phone ---------- */
+@media (max-width: 720px) {
+  .shell { display: flex; flex-direction: column; padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .page { margin-left: 0; order: 1; }
+  .sidebar { position: static; width: auto; order: 2; padding: .5rem 1.25rem 1.5rem; background: none; border: 0; }
+  .sidebar .brand, .side-nav { display: none; }
+  .topbar { flex-wrap: wrap; gap: .5rem; padding: .6rem 1.25rem .75rem; }
+  .topbar .brand { display: block; }
+  .search { order: 3; flex-basis: 100%; max-width: none; }
+  .top-add { display: none; }
+  main { padding: 1.25rem 1.25rem 1.5rem; width: 100%; }
+  .cards { grid-template-columns: minmax(0, 1fr); }
+  .featured { min-height: 380px; flex-direction: column; justify-content: flex-end; align-items: stretch; }
+  .featured .btn { justify-content: center; }
+  .chips { flex-wrap: nowrap; overflow-x: auto; padding: 3px; }
+  .chips details[open] { flex-basis: auto; }
+  .chips details[open] > div { flex-wrap: nowrap; }
+  .bottom-nav {
+    position: fixed; inset: auto 0 0 0; z-index: 6; display: grid; grid-template-columns: repeat(4, 1fr); gap: .25rem;
+    padding: .4rem .5rem calc(.4rem + env(safe-area-inset-bottom));
+    background: var(--sidebar, var(--card)); border-top: 1px solid var(--border);
+  }
+  .bottom-nav a {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem; min-height: 52px;
+    border-radius: 12px; color: var(--text); text-decoration: none; font-size: .8rem; font-weight: 600;
+  }
+  .bottom-nav a[aria-current="page"] { background: var(--nav-active-bg, var(--chip)); color: var(--nav-active-text, var(--chip-text)); }
+  .bottom-nav a.add { background: linear-gradient(180deg, var(--btn-from), var(--btn-to)); color: var(--btn-text); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+  .card:hover { transform: none; }
+}
+
+/* ---------- sizes and details from the Figma design ---------- */
+.shell { --side: 244px; }
+.sidebar { padding: 2.1rem 1.375rem 1.375rem; gap: 3rem; }
+.brand { font-size: 1.6rem; color: var(--heading, var(--accent)); }
+.side-nav { gap: .3rem; }
+.side-nav a { color: var(--muted); font-weight: 600; }
+.side-nav a[aria-current="page"] { border-left: 0; box-shadow: inset 3px 0 var(--nav-active-text, var(--chip-text)); }
+.side-nav .add { order: 1; }  /* on wide screens "Add recipe" stays last */
+.topbar { min-height: 78px; box-sizing: border-box; }
+.search { max-width: 440px; }
+main.wide { max-width: 1240px; padding-top: 3.4rem; }
+main .welcome h1 { font-size: clamp(2.4rem, 5vw, 3.6rem); line-height: 1.05; }
+.welcome .lead { margin-top: .75rem; color: var(--muted); font-size: 1rem; }
+.featured { margin: 2.1rem 0 0; border-radius: 20px; padding: 3rem 3.25rem 1.75rem; }
+.featured h2 { font-size: clamp(2.2rem, 5vw, 3.3rem); line-height: 1; }
+.featured > div { align-self: flex-start; }
+.collection { padding-top: 3.75rem; }
+.collection > h2 { font-size: 2.25rem; line-height: 1.1; color: var(--heading, var(--accent)); }
+.chips { margin: 1.5rem 0 1.25rem; gap: .45rem; }
+.chips .chip span, .chips .all, .chips summary { font-size: .85rem; font-weight: 600; }
+.chips .chip span, .chips summary { color: var(--muted); }
+.card .art { height: 184px; }
+.card strong { font-size: 1.3rem; font-weight: 500; line-height: 1.15; }
+.card .body { padding: 1.05rem 1.1rem 1.15rem; }
+.card .meta > span + span { padding-left: 1rem; border-left: 1px solid var(--border); }
+.bookmark button { border: 0; border-radius: 50%; box-shadow: 0 3px 10px rgba(0,0,0,.14); }
+.empty h3 { font-size: 1.5rem; font-weight: 500; }
+
+@media (max-width: 1020px) {
+  .shell { --side: 208px; }
+  .sidebar { padding-inline: 1rem; }
+}
+
+@media (max-width: 720px) {
+  .shell { --side: 0px; }
+  .sidebar { padding: .5rem 1.25rem 1.5rem; }
+  .topbar { min-height: 0; padding: 1rem 1.25rem .8rem; }
+  .search input[type=search] { border-color: var(--border); background: var(--card); }
+  .brand { font-size: 1.5rem; }
+  main.wide { padding-top: 2.25rem; }
+  .welcome .count { display: none; }
+  main .welcome h1 { font-size: 2.7rem; }
+  .featured { min-height: 390px; padding: 1.6rem 1.5rem 1.75rem; border-radius: 16px; }
+  .featured > div { align-self: stretch; }
+  .featured h2 { font-size: 2.4rem; }
+  .collection { padding-top: 3rem; }
+  .card .art { height: 200px; }
+  .bottom-nav a { color: var(--muted); font-size: .72rem; }
+  .bottom-nav a[aria-current="page"] { background: none; color: var(--nav-active-text, var(--text)); }
+  .bottom-nav a.add { background: none; color: var(--muted); }
+  .bottom-nav a.add .icon {
+    box-sizing: content-box; width: 20px; height: 20px; padding: 4px 9px; border-radius: 9px;
+    background: var(--btn-from); color: var(--btn-text);
+  }
+}
+
+/* ---------- Cookbook fonts (from the Figma design); other themes keep the fonts above ---------- */
+:root[data-theme="cookbook"] {
+  --font-body: "DM Sans", system-ui, sans-serif;
+  --font-ui: "DM Sans", system-ui, sans-serif;
+  --font-heading: "Instrument Serif", Georgia, serif;
+}
+/* Instrument Serif has one weight, so never let the browser fake a bold one */
+[data-theme="cookbook"] :is(h1, h2, h3, h4, .brand, .card strong, .welcome .count strong) { font-weight: 400; }
+[data-theme="cookbook"] .brand { font-size: 1.85rem; }
+[data-theme="cookbook"] .card strong { font-size: 1.45rem; }
+/* too thin to read at the grid's small size */
+[data-theme="cookbook"] .grid-wide .step { font-family: var(--font-body); }
