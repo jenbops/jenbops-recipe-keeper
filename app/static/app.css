@@ -49,6 +49,9 @@ label { display: block; margin: 1rem 0 .25rem; font-weight: 600; color: var(--mu
 .empty { color: var(--muted); }
 .hint { font-size: .85rem; color: var(--muted); }
 
+/* import from link */
+.import { margin-bottom: 1rem; }
+
 /* buttons */
 .btn {
   display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.2rem;
