@@ -19,8 +19,11 @@ class _Scripts(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.blocks, self._current = [], None
+        self.social_image = ""
 
     def handle_starttag(self, tag, attrs):
+        if tag == "meta" and dict(attrs).get("property") == "og:image":
+            self.social_image = self.social_image or (dict(attrs).get("content") or "").strip()
         kind = (dict(attrs).get("type") or "").split(";")[0].strip().lower()
         if tag == "script" and kind == "application/ld+json":
             self._current = []
@@ -101,6 +104,19 @@ def _servings(value) -> int | None:
     return None
 
 
+def _image_url(value, depth=0) -> str:
+    """The first picture address in a string, a list, or an ImageObject."""
+    if depth > _MAX_DEPTH:
+        return ""
+    if isinstance(value, str):
+        return value.strip()
+    if isinstance(value, list):
+        return next(filter(None, (_image_url(v, depth + 1) for v in value)), "")
+    if isinstance(value, dict):
+        return _image_url(value.get("url") or value.get("contentUrl"), depth + 1)
+    return ""
+
+
 def parse_recipe(page: str) -> dict | None:
     """Return the fields for the Add recipe form, or None if the page has no usable Recipe data."""
     scripts = _Scripts()
@@ -127,5 +143,6 @@ def parse_recipe(page: str) -> dict | None:
             "servings": _servings(recipe.get("recipeYield")),
             "prep_minutes": minutes(recipe.get("prepTime")),
             "cook_minutes": minutes(recipe.get("cookTime")),
+            "image_url": _image_url(recipe.get("image")) or scripts.social_image,
         }
     return None

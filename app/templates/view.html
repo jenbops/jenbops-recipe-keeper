@@ -2,6 +2,12 @@
 {% block content %}
 <a class="back" href="/">← All recipes</a>
 <h1>{{ r.title }}</h1>
+{% if photo %}
+<figure class="photo">
+  <img src="/photo/{{ photo.token }}" alt="Photo of {{ r.title }}">
+  {% if photo.ai_generated %}<figcaption class="hint">AI-generated photo</figcaption>{% endif %}
+</figure>
+{% endif %}
 {% set bits = [] %}
 {% if r.servings is not none %}{% set _ = bits.append("Serves " ~ r.servings) %}{% endif %}
 {% if r.prep_minutes is not none %}{% set _ = bits.append("Prep: " ~ r.prep_minutes ~ " min") %}{% endif %}

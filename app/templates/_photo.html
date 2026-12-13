@@ -1,0 +1,15 @@
+<div id="photo-block">
+  {% if photo_message %}<p class="hint" role="status">{{ photo_message }}</p>{% endif %}
+  {% if photo %}
+  <figure class="photo">
+    <img src="/photo/{{ photo.token }}" alt="Photo of the dish">
+    {% if photo.ai_generated %}<figcaption class="hint">AI-generated photo. The real dish may look different.</figcaption>{% endif %}
+  </figure>
+  <input type="hidden" name="photo_token" value="{{ photo.token }}">
+  <label class="check"><input type="checkbox" name="remove_photo" value="1"> Remove photo</label>
+  {% if photo.ai_generated and can_generate %}
+  <button type="button" class="btn" hx-post="/r/new/photo" hx-include="closest form"
+          hx-target="#photo-block" hx-swap="outerHTML" hx-disabled-elt="this">Try another AI photo</button>
+  {% endif %}
+  {% endif %}
+</div>

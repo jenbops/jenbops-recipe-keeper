@@ -1,16 +1,16 @@
 import re
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urljoin
 
 from fastapi import APIRouter, Form, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from .scaling import scale_rows
 from .grid import build_grid, parse_steps, steps_to_text
 from .themes import THEMES, DEFAULT, theme_context
 
-from . import repo
-from .page_fetch import FetchError, fetch_page, strip_tracking
+from . import photo_ai, photos, repo
+from .page_fetch import FetchError, fetch_image, fetch_page, strip_tracking
 from .recipe_parse import parse_recipe
 
 router = APIRouter()
@@ -59,7 +59,8 @@ def _grid_data(grid_form, grid_steps, ing_step):
 
 
 def _data(title, ingredients, steps, source_url, notes, tags,
-          servings, prep_minutes, cook_minutes, grid_form="", grid_steps="", ing_step=()) -> dict:
+          servings, prep_minutes, cook_minutes, grid_form="", grid_steps="", ing_step=(),
+          photo_token="", remove_photo="") -> dict:
     # turns raw form text into the dict that repo.py expects
     if not title.strip():
         raise HTTPException(status_code=422, detail="Title is required")
@@ -73,6 +74,8 @@ def _data(title, ingredients, steps, source_url, notes, tags,
         "servings": _whole_number(servings, "Servings", 1, 1000),
         "prep_minutes": _whole_number(prep_minutes, "Prep time", 0, 10000),
         "cook_minutes": _whole_number(cook_minutes, "Cook time", 0, 10000),
+        "photo_token": photo_token or None,
+        "remove_photo": bool(remove_photo),
         **_grid_data(grid_form, grid_steps, ing_step),
     }
 
@@ -148,10 +151,61 @@ def favorite(request: Request, recipe_id: int, saved: bool = Form(...)):
     return RedirectResponse("/", status_code=303)  # the same button without JavaScript
 
 
+def _ai_photo(title: str, ingredients: str, steps: str):
+    """(photo, None) or (None, why not)."""
+    try:
+        photo = photos.store(photo_ai.generate(title, ingredients, steps), ai_generated=True)
+    except photo_ai.PhotoError as problem:
+        return None, str(problem)
+    return photo, None if photo else "The AI service didn't send a picture."
+
+
+def _import_photo(recipe: dict, page_url: str):
+    """The page's own photo, or an AI one. Returns (photo, message)."""
+    address = recipe.pop("image_url", "")
+    if address:
+        try:
+            photo = photos.store(fetch_image(urljoin(page_url, address)))
+            if photo:
+                return photo, None
+        except (FetchError, ValueError):
+            pass  # fall back to an AI photo
+    if not photo_ai.configured():
+        return None, "Couldn't get a photo from that page."
+    photo, problem = _ai_photo(recipe["title"], recipe["ingredients"], recipe["steps"])
+    return photo, problem and f"Couldn't get a photo from that page. {problem}"
+
+
+@router.post("/r/new/photo", response_class=HTMLResponse)
+def another_photo(
+    request: Request,
+    title: str = Form(""),
+    ingredients: str = Form(""),
+    steps: str = Form(""),
+    photo_token: str = Form(""),
+):
+    # "Try another": keeps the current picture if a new one can't be made
+    photo, message = _ai_photo(title, ingredients, steps)
+    return templates.TemplateResponse(request, "_photo.html", {
+        "photo": photo or photos.info(photo_token), "photo_message": message,
+        "can_generate": photo_ai.configured(),
+    })
+
+
+@router.get("/photo/{token}")
+def photo_file(token: str):
+    found = photos.read(token)
+    if found is None:
+        raise HTTPException(status_code=404, detail="Photo not found")
+    # a token always means the same picture, so the browser may keep it
+    return Response(found["data"], media_type=found["content_type"],
+                    headers={"Cache-Control": "private, max-age=31536000, immutable"})
+
+
 @router.post("/r/new/import", response_class=HTMLResponse)
 def import_from_link(request: Request, url: str = Form("")):
     # fills the Add recipe form from a web page; nothing is saved until the person presses Save
-    recipe, error = None, None
+    recipe, error, photo, photo_message = None, None, None, None
     try:
         final_url, page = fetch_page(url)
         recipe = parse_recipe(page)
@@ -159,6 +213,7 @@ def import_from_link(request: Request, url: str = Form("")):
             error = "Couldn't read this page. Paste the recipe text instead."
         else:
             recipe["source_url"] = strip_tracking(final_url)
+            photo, photo_message = _import_photo(recipe, final_url)
     except FetchError as problem:
         error = f"{problem} You can paste the recipe text instead."
     htmx = bool(request.headers.get("HX-Request"))
@@ -166,7 +221,8 @@ def import_from_link(request: Request, url: str = Form("")):
         request,
         "_import_result.html" if htmx else "form.html",
         {"r": recipe, "error": error, "imported": recipe is not None, "oob": htmx,
-         "import_url": url, "all_tags": repo.list_tags()},
+         "import_url": url, "all_tags": repo.list_tags(), "photo": photo,
+         "photo_message": photo_message, "can_generate": photo_ai.configured()},
     )
 
 
@@ -192,9 +248,12 @@ def create(
     grid_form: str = Form(""),
     grid_steps: str = Form(""),
     ing_step: list[str] = Form(default=[]),
+    photo_token: str = Form(""),
+    remove_photo: str = Form(""),
 ):
     data = _data(title, ingredients, steps, source_url, notes, tags,
-                 servings, prep_minutes, cook_minutes, grid_form, grid_steps, ing_step)
+                 servings, prep_minutes, cook_minutes, grid_form, grid_steps, ing_step,
+                 photo_token, remove_photo)
     rid = repo.create_recipe(data)
     return RedirectResponse(f"/r/{rid}", status_code=303)
 
@@ -205,7 +264,9 @@ def view_recipe(request: Request, recipe_id: int):
     if recipe is None:
         raise HTTPException(status_code=404, detail="Recipe not found")
     return templates.TemplateResponse(
-        request, "view.html", {"r": recipe, "lines": _lines(recipe), "grid": _grid(recipe)}
+        request, "view.html",
+        {"r": recipe, "lines": _lines(recipe), "grid": _grid(recipe),
+         "photo": recipe["photo"] and photos.info(recipe["photo"])},
     )
 
 
@@ -234,6 +295,7 @@ def edit_form(request: Request, recipe_id: int):
         {
             "r": recipe,
             "all_tags": repo.list_tags(),
+            "photo": recipe["photo"] and photos.info(recipe["photo"]),
             "grid_steps_text": steps_to_text(recipe["step_rows"]),
         },
     )
@@ -254,9 +316,12 @@ def update(
     grid_form: str = Form(""),
     grid_steps: str = Form(""),
     ing_step: list[str] = Form(default=[]),
+    photo_token: str = Form(""),
+    remove_photo: str = Form(""),
 ):
     data = _data(title, ingredients, steps, source_url, notes, tags,
-                 servings, prep_minutes, cook_minutes, grid_form, grid_steps, ing_step)
+                 servings, prep_minutes, cook_minutes, grid_form, grid_steps, ing_step,
+                 photo_token, remove_photo)
     if not repo.update_recipe(recipe_id, data):
         raise HTTPException(status_code=404, detail="Recipe not found")
     return RedirectResponse(f"/r/{recipe_id}", status_code=303)

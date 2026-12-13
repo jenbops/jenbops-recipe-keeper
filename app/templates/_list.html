@@ -3,7 +3,7 @@
   {% for r in recipes %}
   <li>
     <a class="card" href="/r/{{ r.id }}">
-      <span class="art" aria-hidden="true">{{ r.title[:1] | upper }}</span>
+      {% if r.photo %}<img class="art" src="/photo/{{ r.photo }}" alt="" loading="lazy">{% else %}<span class="art" aria-hidden="true">{{ r.title[:1] | upper }}</span>{% endif %}
       <span class="body">
         <strong>{{ r.title }}</strong>
         {% set minutes = (r.prep_minutes or 0) + (r.cook_minutes or 0) %}
