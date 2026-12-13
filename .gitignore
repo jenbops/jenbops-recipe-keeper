@@ -8,3 +8,4 @@ infra/.terraform/
 *.tfstate.*
 .DS_Store
 ansible/inventory.yaml
+docs/
