@@ -10,6 +10,8 @@ from .grid import build_grid, parse_steps, steps_to_text
 from .themes import THEMES, DEFAULT, theme_context
 
 from . import repo
+from .page_fetch import FetchError, fetch_page, strip_tracking
+from .recipe_parse import parse_recipe
 
 router = APIRouter()
 templates = Jinja2Templates(
@@ -144,6 +146,28 @@ def favorite(request: Request, recipe_id: int, saved: bool = Form(...)):
     if request.headers.get("HX-Request"):  # htmx swaps just the bookmark
         return templates.TemplateResponse(request, "_bookmark.html", {"r": recipe})
     return RedirectResponse("/", status_code=303)  # the same button without JavaScript
+
+
+@router.post("/r/new/import", response_class=HTMLResponse)
+def import_from_link(request: Request, url: str = Form("")):
+    # fills the Add recipe form from a web page; nothing is saved until the person presses Save
+    recipe, error = None, None
+    try:
+        final_url, page = fetch_page(url)
+        recipe = parse_recipe(page)
+        if recipe is None:
+            error = "Couldn't read this page. Paste the recipe text instead."
+        else:
+            recipe["source_url"] = strip_tracking(final_url)
+    except FetchError as problem:
+        error = f"{problem} You can paste the recipe text instead."
+    htmx = bool(request.headers.get("HX-Request"))
+    return templates.TemplateResponse(
+        request,
+        "_import_result.html" if htmx else "form.html",
+        {"r": recipe, "error": error, "imported": recipe is not None, "oob": htmx,
+         "import_url": url, "all_tags": repo.list_tags()},
+    )
 
 
 # NOTE: /r/new must come BEFORE /r/{recipe_id}, or "new" would be read as an id

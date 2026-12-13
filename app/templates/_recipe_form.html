@@ -1,0 +1,59 @@
+<form id="recipe-form" method="post" action="{% if r and r.id %}/r/{{ r.id }}/edit{% else %}/r/new{% endif %}"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <label>Title
+    <input type="text" name="title" value="{{ r.title if r else '' }}" required>
+  </label>
+  <div class="row">
+    <label>Servings
+      <input type="number" name="servings" min="1" max="1000" inputmode="numeric"
+             value="{{ r.servings if r and r.servings is not none else '' }}">
+    </label>
+    <label>Prep (min)
+      <input type="number" name="prep_minutes" min="0" max="10000" inputmode="numeric"
+             value="{{ r.prep_minutes if r and r.prep_minutes is not none else '' }}">
+    </label>
+    <label>Cook (min)
+      <input type="number" name="cook_minutes" min="0" max="10000" inputmode="numeric"
+             value="{{ r.cook_minutes if r and r.cook_minutes is not none else '' }}">
+    </label>
+  </div>
+  <label>Ingredients (one per line)
+    <textarea name="ingredients" rows="6">{{ r.ingredients if r else '' }}</textarea>
+  </label>
+  <label>Steps (one per line)
+    <textarea name="steps" rows="6">{{ r.steps if r else '' }}</textarea>
+  </label>
+  <input type="hidden" name="grid_form" value="1">
+  <label>Grid steps (optional, one per line)
+    <textarea name="grid_steps" rows="6" placeholder="prep: Preheat oven to 350°F&#10;Melt the butter&#10;Mix in the sugar">{{ grid_steps_text if r else '' }}</textarea>
+  </label>
+  <p class="hint">Fill this in to show the recipe as a grid. Start a line with “prep:” for a line that runs above the grid. Leave it empty for the plain layout.</p>
+  {% if r and r.step_rows and r.ingredient_rows %}
+  <fieldset class="step-picks">
+    <legend>Which step does each ingredient join?</legend>
+    <p class="hint">Based on the ingredients and steps as last saved. Save changes to either one first, then adjust these.</p>
+    {% for row in r.ingredient_rows %}
+    <label>{{ row.original_text | trim }}
+      <select name="ing_step">
+        <option value="">First step</option>
+        {% for s in r.step_rows if not s.is_prep %}
+        <option value="{{ s.position }}"{% if row.step_no == s.position %} selected{% endif %}>{{ s.text | truncate(50) }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    {% endfor %}
+  </fieldset>
+  {% endif %}
+  <label>Tags (separate with commas)
+    <input type="text" name="tags" value="{{ r.tags | join(', ') if r else '' }}" placeholder="sandwich, lunch">
+  </label>
+  {% if all_tags %}
+  <p class="hint">Existing tags: {% for t in all_tags %}{{ t.name }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+  {% endif %}
+  <label>Source link (optional)
+    <input type="text" name="source_url" value="{{ r.source_url or '' if r else '' }}" placeholder="https://…">
+  </label>
+  <label>Notes (optional)
+    <textarea name="notes" rows="3">{{ r.notes or '' if r else '' }}</textarea>
+  </label>
+  <button type="submit" class="btn primary">Save</button>
+</form>

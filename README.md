@@ -13,6 +13,7 @@ A private, mobile-friendly web app for saving recipes, tagging them, and finding
 - Multiple tags per recipe, with tag-filter chips (a recipe must match all selected tags)
 - Keyword search across title, ingredients, and steps (PostgreSQL full-text search)
 - Search updates as you type, without a full page reload
+- Import from link: paste a recipe page's address and the Add recipe form fills in for review; nothing is saved until you press Save. It reads the recipe data most sites publish (no AI service), refuses private and local network addresses, and stores no photos
 - Servings, prep time, and cook time on each recipe
 - Structured ingredients (quantity, unit, name, note), including section labels such as `crust:` and `filling:` that group the list on the recipe page
 - Scale a recipe up or down by servings
@@ -82,6 +83,8 @@ Google Cloud e2-micro Virtual Machine (VM), Debian 12
 │   ├── scaling.py          # scale ingredients by servings
 │   ├── grid.py             # grid view: which ingredient rows each step covers
 │   ├── backfill.py         # fill ingredient rows for older recipes
+│   ├── page_fetch.py       # download a page for import, blocking private network addresses
+│   ├── recipe_parse.py     # read the recipe data from a web page (no network, no database)
 │   ├── cleanup.py          # clean pasted text and match ingredients to steps (no database)
 │   ├── convert.py          # command: dry run or apply the cleanup to recipes without steps
 │   ├── themes.py           # the list of themes and the theme cookie
