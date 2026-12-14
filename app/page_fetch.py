@@ -1,4 +1,4 @@
-"""Download a web page from an address a person typed, without reaching private networks.
+"""Download a web page or picture from an address a person typed, without reaching private networks.
 
 The host name is resolved once, every address it has is checked, and the connection goes to
 the checked address itself, so a second name lookup can never swap in a private one (DNS
@@ -16,7 +16,11 @@ from urllib.parse import parse_qsl, quote, urlencode, urljoin, urlsplit, urlunsp
 USER_AGENT = "RecipeKeeper/1.0 (personal use)"
 TIMEOUT = 10.0  # seconds for the whole download, redirects included
 MAX_BYTES = 2 * 1024 * 1024
+MAX_IMAGE_BYTES = 5 * 1024 * 1024
 MAX_REDIRECTS = 3
+
+_PAGE_TYPES = ("text/html", "application/xhtml+xml")
+_IMAGE_TYPES = ("image/jpeg", "image/png", "image/webp")
 
 _PORTS = {"http": 80, "https": 443}
 _BLOCKED_NAMES = {"localhost", "db", "web", "cloudflared", "test"}
@@ -121,7 +125,7 @@ def _remaining(deadline: float) -> float:
     return left
 
 
-def _read_body(response, deadline: float) -> bytes:
+def _read_body(response, deadline: float, limit: int) -> bytes:
     encoding = (response.getheader("Content-Encoding") or "identity").lower()
     if encoding not in ("identity", "gzip"):
         raise FetchError("The website sent the page in a format that can't be read.")
@@ -133,16 +137,16 @@ def _read_body(response, deadline: float) -> bytes:
         if not chunk:
             break
         received += len(chunk)
-        body += unzip.decompress(chunk, MAX_BYTES + 1 - len(body)) if unzip else chunk
-        if received > MAX_BYTES or len(body) > MAX_BYTES:
+        body += unzip.decompress(chunk, limit + 1 - len(body)) if unzip else chunk
+        if received > limit or len(body) > limit:
             raise FetchError("That page is too large to import.")
     if response.length:  # the server promised more than it sent
         raise FetchError("The download was cut off. Try again.")
     return bytes(body)
 
 
-def _request(url: str, deadline: float):
-    """One request, no redirect following. Returns (status, redirect target, text)."""
+def _request(url: str, deadline: float, types: tuple, limit: int):
+    """One request, no redirect following. Returns (status, redirect target, (charset, body))."""
     scheme, host, port, path = _check_url(url)
     address = safe_address(host, port)
     connection = _Pinned(host, address, port, scheme == "https", _remaining(deadline))
@@ -154,7 +158,7 @@ def _request(url: str, deadline: float):
         watchdog.start()
         connection.request("GET", path, headers={
             "User-Agent": USER_AGENT,
-            "Accept": "text/html,application/xhtml+xml",
+            "Accept": ",".join(types),
             "Accept-Encoding": "identity",
             "Connection": "close",
         })
@@ -164,15 +168,11 @@ def _request(url: str, deadline: float):
         if response.status != 200:
             _remaining(deadline)
             raise FetchError(f"The website refused the request (error {response.status}).")
-        if response.headers.get_content_type() not in ("text/html", "application/xhtml+xml"):
+        if response.headers.get_content_type() not in types:
             raise FetchError("That address isn't a web page.")
-        body = _read_body(response, deadline)
+        body = _read_body(response, deadline, limit)
         _remaining(deadline)
-        try:
-            text = body.decode(response.headers.get_content_charset() or "utf-8", errors="replace")
-        except LookupError:  # a character set Python doesn't know
-            text = body.decode("utf-8", errors="replace")
-        return 200, None, text
+        return 200, None, (response.headers.get_content_charset(), body)
     except FetchError:
         raise
     except (OSError, http.client.HTTPException, zlib.error, ValueError):
@@ -184,18 +184,31 @@ def _request(url: str, deadline: float):
         connection.close()
 
 
-def fetch_page(url: str, timeout: float = TIMEOUT) -> tuple[str, str]:
-    """Return (final address, page text). Raises FetchError."""
+def _follow(url: str, timeout: float, types: tuple, limit: int):
     url = url.strip()
     deadline = time.monotonic() + timeout
     for _ in range(MAX_REDIRECTS + 1):
-        status, location, text = _request(url, deadline)
+        status, location, content = _request(url, deadline, types, limit)
         if status == 200:
-            return url, text
+            return url, content
         if not location:
             raise FetchError("The website sent a redirect with no address.")
         url = urljoin(url, location)
     raise FetchError("The website redirected too many times.")
+
+
+def fetch_page(url: str, timeout: float = TIMEOUT) -> tuple[str, str]:
+    """Return (final address, page text). Raises FetchError."""
+    url, (charset, body) = _follow(url, timeout, _PAGE_TYPES, MAX_BYTES)
+    try:
+        return url, body.decode(charset or "utf-8", errors="replace")
+    except LookupError:  # a character set Python doesn't know
+        return url, body.decode("utf-8", errors="replace")
+
+
+def fetch_image(url: str, timeout: float = TIMEOUT) -> bytes:
+    """Return a picture's bytes, with the same address checks as a page."""
+    return _follow(url, timeout, _IMAGE_TYPES, MAX_IMAGE_BYTES)[1][1]
 
 
 def strip_tracking(url: str) -> str:

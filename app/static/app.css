@@ -52,6 +52,13 @@ label { display: block; margin: 1rem 0 .25rem; font-weight: 600; color: var(--mu
 /* import from link */
 .import { margin-bottom: 1rem; }
 
+/* recipe photos */
+.photo { margin: 0 0 1rem; }
+.photo img { display: block; width: 100%; max-height: 420px; object-fit: cover; border-radius: 16px; }
+img.art { display: block; width: 100%; object-fit: cover; }
+label.check { display: flex; align-items: center; gap: .5rem; }
+label.check input { width: 24px; height: 24px; margin: 0; }
+
 /* buttons */
 .btn {
   display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.2rem;

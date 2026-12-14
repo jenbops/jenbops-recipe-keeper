@@ -58,6 +58,20 @@ def set_steps(conn, recipe_id: int, steps: list[dict] | None):
         )
 
 
+PHOTO = "(SELECT p.token FROM recipe_photos p WHERE p.recipe_id = r.id) AS photo"
+
+
+def set_photo(conn, recipe_id: int, token: str | None, remove: bool = False):
+    # attach the photo held for this form, or remove the current one. Neither: leave it.
+    if remove:
+        conn.execute("DELETE FROM recipe_photos WHERE recipe_id = %s", (recipe_id,))
+    elif token and conn.execute(
+        "SELECT 1 FROM recipe_photos WHERE token = %s AND recipe_id IS NULL", (token,)
+    ).fetchone():
+        conn.execute("DELETE FROM recipe_photos WHERE recipe_id = %s", (recipe_id,))
+        conn.execute("UPDATE recipe_photos SET recipe_id = %s WHERE token = %s", (recipe_id, token))
+
+
 def create_recipe(d: dict) -> int:
     with get_conn() as conn:  # commits when the block ends successfully
         rid = conn.execute(
@@ -73,6 +87,7 @@ def create_recipe(d: dict) -> int:
         set_tags(conn, rid, d["tags"])
         set_ingredients(conn, rid, d["ingredients"], d.get("ingredient_steps"))
         set_steps(conn, rid, d.get("grid_steps"))
+        set_photo(conn, rid, d.get("photo_token"), d.get("remove_photo"))
     return rid
 
 
@@ -95,6 +110,7 @@ def update_recipe(rid: int, d: dict) -> bool:
         set_tags(conn, rid, d["tags"])
         set_ingredients(conn, rid, d["ingredients"], d.get("ingredient_steps"))
         set_steps(conn, rid, d.get("grid_steps"))
+        set_photo(conn, rid, d.get("photo_token"), d.get("remove_photo"))
     return True
 
 
@@ -123,7 +139,7 @@ def list_recipes(q: str | None = None, tags: list[str] | None = None, saved: boo
         )
         params += [tags, len(tags)]
     sql = (
-        f"SELECT r.id, r.title, r.servings, r.prep_minutes, r.cook_minutes, r.is_favorite, {TAGS_AGG} AS tags "
+        f"SELECT r.id, r.title, r.servings, r.prep_minutes, r.cook_minutes, r.is_favorite, {PHOTO}, {TAGS_AGG} AS tags "
         "FROM recipes r "
         "LEFT JOIN recipe_tags rt ON rt.recipe_id = r.id "
         "LEFT JOIN tags t ON t.id = rt.tag_id "
@@ -139,7 +155,7 @@ def get_recipe(rid: int):
         recipe = conn.execute(
             "SELECT r.id, r.title, r.ingredients, r.steps, r.source_url, r.notes, "
             "r.servings, r.prep_minutes, r.cook_minutes, "
-            f"{TAGS_AGG} AS tags "
+            f"{PHOTO}, {TAGS_AGG} AS tags "
             "FROM recipes r "
             "LEFT JOIN recipe_tags rt ON rt.recipe_id = r.id "
             "LEFT JOIN tags t ON t.id = rt.tag_id "

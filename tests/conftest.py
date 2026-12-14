@@ -33,6 +33,13 @@ def test_database():
 
 
 @pytest.fixture(autouse=True)
+def no_ai_service(monkeypatch):
+    """.env may hold a real AI token; tests must never use it."""
+    monkeypatch.delenv("CLOUDFLARE_ACCOUNT_ID", raising=False)
+    monkeypatch.delenv("CLOUDFLARE_AI_TOKEN", raising=False)
+
+
+@pytest.fixture(autouse=True)
 def clean_tables(test_database):
     """Empty the tables before every test so tests can't affect each other."""
     assert os.environ["DATABASE_URL"].endswith("/" + TEST_DB)  # second safety check

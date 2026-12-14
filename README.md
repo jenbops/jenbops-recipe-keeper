@@ -13,7 +13,8 @@ A private, mobile-friendly web app for saving recipes, tagging them, and finding
 - Multiple tags per recipe, with tag-filter chips (a recipe must match all selected tags)
 - Keyword search across title, ingredients, and steps (PostgreSQL full-text search)
 - Search updates as you type, without a full page reload
-- Import from link: paste a recipe page's address and the Add recipe form fills in for review; nothing is saved until you press Save. It reads the recipe data most sites publish (no AI service), refuses private and local network addresses, and stores no photos
+- Import from link: paste a recipe page's address and the Add recipe form fills in for review; nothing is saved until you press Save. It reads the recipe data most sites publish (no AI service), and refuses private and local network addresses
+- Recipe photos: an import keeps the page's photo, or makes an AI one (Cloudflare Workers AI, labeled as AI-generated) if there is none. Photos are stored in the database, so backups include them
 - Servings, prep time, and cook time on each recipe
 - Structured ingredients (quantity, unit, name, note), including section labels such as `crust:` and `filling:` that group the list on the recipe page
 - Scale a recipe up or down by servings
@@ -83,6 +84,8 @@ There is one copy of the app and one database: what is added on a phone is saved
 │   ├── grid.py             # grid view: which ingredient rows each step covers
 │   ├── backfill.py         # fill ingredient rows for older recipes
 │   ├── page_fetch.py       # download a page for import, blocking private network addresses
+│   ├── photos.py           # store and read recipe photos
+│   ├── photo_ai.py         # make an AI photo with Cloudflare Workers AI
 │   ├── recipe_parse.py     # read the recipe data from a web page (no network, no database)
 │   ├── cleanup.py          # clean pasted text and match ingredients to steps (no database)
 │   ├── convert.py          # command: dry run or apply the cleanup to recipes without steps
@@ -92,7 +95,7 @@ There is one copy of the app and one database: what is added on a phone is saved
 │   └── templates/          # Jinja2 page templates
 ├── db/
 │   ├── schema.sql          # full schema, used for new databases and tests
-│   └── migrations/         # numbered, safe-to-rerun changes (001 to 006)
+│   └── migrations/         # numbered, safe-to-rerun changes (001 to 007)
 ├── tests/                  # pytest tests
 ├── deploy/                 # systemd service and timer for the VM's release watcher
 ├── ansible/

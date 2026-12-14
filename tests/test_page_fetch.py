@@ -178,3 +178,13 @@ def test_slow_server_is_cut_off_at_the_total_time_limit(body, delay):
 def test_strip_tracking():
     assert strip_tracking("https://a.example/r?id=2&utm_source=x&UTM_medium=y#top") == "https://a.example/r?id=2#top"
     assert strip_tracking("https://a.example/r?b=%20x") == "https://a.example/r?b=%20x"
+
+
+def test_pictures_use_the_same_checks(fake_network):
+    Handler.routes["/p.jpg"] = reply(b"\xff\xd8\xffdata", kind="image/jpeg")
+    assert page_fetch.fetch_image("http://good.example/p.jpg") == b"\xff\xd8\xffdata"
+    with pytest.raises(BlockedAddress):
+        page_fetch.fetch_image("http://sneaky.example/p.jpg")
+    Handler.routes["/big.jpg"] = reply(b"x" * (page_fetch.MAX_IMAGE_BYTES + 1), kind="image/jpeg")
+    with pytest.raises(FetchError, match="too large"):
+        page_fetch.fetch_image("http://good.example/big.jpg")
