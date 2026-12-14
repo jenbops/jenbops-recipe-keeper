@@ -14,7 +14,8 @@ A private, mobile-friendly web app for saving recipes, tagging them, and finding
 - Keyword search across title, ingredients, and steps (PostgreSQL full-text search)
 - Search updates as you type, without a full page reload
 - Import from link: paste a recipe page's address and the Add recipe form fills in for review; nothing is saved until you press Save. It reads the recipe data most sites publish (no AI service), and refuses private and local network addresses
-- Recipe photos: an import keeps the page's photo, or makes an AI one (Cloudflare Workers AI, labeled as AI-generated) if there is none. Photos are stored in the database, so backups include them
+- Recipe photos: an import keeps the page's photo, or makes an AI one (Cloudflare Workers AI, labeled as AI-generated) if there is none. On any recipe you can add your own screenshot or photo, or ask for an AI one. Photos are stored in the database, so backups include them
+- **Make next** list, and a **Made** list of what you have cooked
 - Servings, prep time, and cook time on each recipe
 - Structured ingredients (quantity, unit, name, note), including section labels such as `crust:` and `filling:` that group the list on the recipe page
 - Scale a recipe up or down by servings
@@ -86,6 +87,7 @@ There is one copy of the app and one database: what is added on a phone is saved
 │   ├── page_fetch.py       # download a page for import, blocking private network addresses
 │   ├── photos.py           # store and read recipe photos
 │   ├── photo_ai.py         # make an AI photo with Cloudflare Workers AI
+│   ├── add_photos.py       # command: add photos to recipes that have none
 │   ├── recipe_parse.py     # read the recipe data from a web page (no network, no database)
 │   ├── cleanup.py          # clean pasted text and match ingredients to steps (no database)
 │   ├── convert.py          # command: dry run or apply the cleanup to recipes without steps
@@ -95,7 +97,7 @@ There is one copy of the app and one database: what is added on a phone is saved
 │   └── templates/          # Jinja2 page templates
 ├── db/
 │   ├── schema.sql          # full schema, used for new databases and tests
-│   └── migrations/         # numbered, safe-to-rerun changes (001 to 007)
+│   └── migrations/         # numbered, safe-to-rerun changes (001 to 008)
 ├── tests/                  # pytest tests
 ├── deploy/                 # systemd service and timer for the VM's release watcher
 ├── ansible/
@@ -146,13 +148,15 @@ Migration 005 adds the `recipe_steps` table and the `ingredients.step_no` column
 
 Migration 006 adds `recipes.is_favorite` for saved recipes. Existing recipes start as not saved.
 
+Migration 007 adds the `recipe_photos` table. Migration 008 adds `recipes.queued_at` and `recipes.made_at`.
+
 ## Your own photos
 
 On the Add or Edit form, **Add a picture** takes a screenshot or photo from your device (large ones are shrunk before upload), and on a computer you can paste a screenshot. **Make an AI photo** appears when the Cloudflare AI settings are in `.env`. Nothing is kept until you press **Save**.
 
 ## Make next and Made
 
-Each recipe has **Make next** and **I made this** buttons. **Make next** lists your picks in the order you chose them. **I made this** records the date, moves the recipe to **Made**, and takes it off **Make next**. These are separate from **Saved** (the heart). Migration 008 adds the two dates; existing recipes start on neither list.
+Each recipe has **Make next** and **I made this** buttons. **Make next** lists your picks in the order you chose them. **I made this** records the date, moves the recipe to **Made**, and takes it off **Make next**. These are separate from **Saved** (the heart). Existing recipes start on neither list.
 
 ## Adding photos to recipes that have none
 
@@ -216,10 +220,12 @@ Known-good versions are marked with Git tags (`v1.0` and up). Never move or dele
 ```
 recipes ──< recipe_tags >── tags
 recipes ──< ingredients
+recipes ──  recipe_photos  (at most one each)
 shopping_items  (standalone; remembers which recipes it came from)
 ```
 
-- `recipes`: title, ingredients (the original text, kept untouched), steps, source_url, notes, servings, prep and cook minutes, a saved flag (`is_favorite`), timestamps, and a generated `search_vector` column indexed with a Generalized Inverted Index (GIN)
+- `recipes`: title, ingredients (the original text, kept untouched), steps, source_url, notes, servings, prep and cook minutes, a saved flag (`is_favorite`), when it was queued and last made (`queued_at`, `made_at`), timestamps, and a generated `search_vector` column indexed with a Generalized Inverted Index (GIN)
+- `recipe_photos`: the picture itself, its type, and whether AI made it
 - `tags`: unique, lowercased names
 - `recipe_tags`: join table; deleting a recipe removes its links
 - `ingredients`: one row per ingredient line, with position, quantity, unit, name, note, the original text, and an optional section label (`Crust`, `Filling`); rebuilt from the recipe text on every save; `step_no` is the step the ingredient joins in the grid view
@@ -234,6 +240,10 @@ shopping_items  (standalone; remembers which recipes it came from)
 | GET/POST | `/r/new` | Add a recipe |
 | GET | `/r/{id}` | View a recipe |
 | POST | `/r/{id}/favorite` | Save or unsave a recipe |
+| POST | `/r/{id}/mark` | Put on or take off Make next or Made |
+| POST | `/r/new/import` | Fill the form from a web page |
+| POST | `/r/new/photo`, `/r/new/photo/upload` | Make an AI photo, or take your own picture, for the form |
+| GET | `/photo/{token}` | A stored photo |
 | GET/POST | `/r/{id}/edit` | Edit a recipe |
 | POST | `/r/{id}/delete` | Delete a recipe |
 | GET | `/r/{id}/ingredients` | Ingredient list scaled to a chosen number of servings |
@@ -286,7 +296,7 @@ Until 2026-12-13 the app ran on a Google Cloud VM, built with Terraform and conf
 
 ## Roadmap
 
-Done: structured ingredients and sections, scaling, the recipe grid view, shopping list, themes and fonts, automated tests, tag-triggered releases, Python 3.14 and Terraform provider upgrades, VM configuration with Ansible, import from a web link, and the move from Google Cloud to a Mac.
+Done: structured ingredients and sections, scaling, the recipe grid view, shopping list, themes and fonts, automated tests, tag-triggered releases, Python 3.14 and Terraform provider upgrades, VM configuration with Ansible, import from a web link, recipe photos, the Make next and Made lists, and the move from Google Cloud to a Mac.
 
 Next:
 
