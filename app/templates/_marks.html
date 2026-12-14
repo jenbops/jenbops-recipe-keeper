@@ -1,0 +1,14 @@
+<div class="marks">
+  {% for mark, on, off_label, on_label in [('next', r.queued_at, 'Make next', 'On Make next'),
+                                           ('made', r.made_at, 'I made this', 'Made')] %}
+  <form method="post" action="/r/{{ r.id }}/mark" hx-post="/r/{{ r.id }}/mark"
+        hx-target="closest .marks" hx-swap="outerHTML" hx-disabled-elt="find button">
+    <input type="hidden" name="mark" value="{{ mark }}">
+    <input type="hidden" name="on" value="{{ 'false' if on else 'true' }}">
+    <button type="submit" class="{{ 'on' if on else '' }}" aria-pressed="{{ 'true' if on else 'false' }}">
+      {%- if on %}✓ {{ on_label }}{% if mark == 'made' %} <time datetime="{{ on.isoformat() }}">{{ on.strftime('%b %-d') }}</time>{% endif %}
+      {%- else %}{{ off_label }}{% endif -%}
+    </button>
+  </form>
+  {% endfor %}
+</div>

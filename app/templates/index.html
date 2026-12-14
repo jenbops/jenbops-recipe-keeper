@@ -7,6 +7,11 @@
 <section class="welcome">
   <h1>Saved recipes</h1>
 </section>
+{% elif view %}
+<input type="hidden" name="view" value="{{ view }}" form="search-form">
+<section class="welcome">
+  <h1>{{ 'Make next' if view == 'next' else "Recipes I've made" }}</h1>
+</section>
 {% else %}
 <section class="welcome with-count">
   <div>
@@ -38,7 +43,7 @@
 
 <section class="collection" aria-labelledby="collection-title">
   <p class="eyebrow">Your collection</p>
-  <h2 id="collection-title">{{ 'Kept for later' if saved else 'Recipes to make next' }}</h2>
+  <h2 id="collection-title">{{ 'Kept for later' if saved else 'Your shortlist' if view == 'next' else 'Cooked so far' if view == 'made' else 'All recipes' }}</h2>
   {% if tags %}
   {% macro chip(t) %}
   <label class="chip">
@@ -47,8 +52,8 @@
   </label>
   {% endmacro %}
   <div class="chips" role="group" aria-label="Filter by tag" hx-get="/partials/list" hx-trigger="change"
-       hx-include="#q, [name='tag'], [name='saved']" hx-target="#results">
-    <a class="all" id="all-chip" href="{{ '/?saved=1' if saved else '/' }}">{{ 'All saved' if saved else 'All recipes' }}</a>
+       hx-include="#q, [name='tag'], [name='saved'], [name='view']" hx-target="#results">
+    <a class="all" id="all-chip" href="{{ '/?saved=1' if saved else ('/?view=' ~ view if view else '/') }}">{{ 'All saved' if saved else 'All' if view else 'All recipes' }}</a>
     {% for t in tags[:6] %}{{ chip(t) }}{% endfor %}
     {% if tags[6:] %}
     <details {% if tags[6:] | selectattr('name', 'in', selected) | list %}open{% endif %}>

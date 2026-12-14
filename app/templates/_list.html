@@ -17,6 +17,7 @@
       </span>
     </a>
     {% include "_bookmark.html" %}
+    {% include "_marks.html" %}
   </li>
   {% endfor %}
 </ul>
@@ -24,7 +25,19 @@
 <div class="empty">
   <h3>No recipes found</h3>
   <p>Try another search or clear your filters.</p>
-  <a class="btn" href="{{ '/?saved=1' if saved else '/' }}">Clear search</a>
+  <a class="btn" href="{{ '/?saved=1' if saved else ('/?view=' ~ view if view else '/') }}">Clear search</a>
+</div>
+{% elif view == 'next' %}
+<div class="empty">
+  <h3>Nothing to make next yet</h3>
+  <p>Press "Make next" on a recipe to add it here.</p>
+  <a class="btn" href="/">See all recipes</a>
+</div>
+{% elif view == 'made' %}
+<div class="empty">
+  <h3>No made recipes yet</h3>
+  <p>Press "I made this" on a recipe after you cook it.</p>
+  <a class="btn" href="/">See all recipes</a>
 </div>
 {% elif saved %}
 <div class="empty">

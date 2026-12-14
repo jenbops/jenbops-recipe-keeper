@@ -122,8 +122,19 @@ def delete_recipe(rid: int) -> bool:
     return row is not None
 
 
-def list_recipes(q: str | None = None, tags: list[str] | None = None, saved: bool = False):
+# the two lists a recipe can be on: (which recipes, in what order)
+VIEWS = {
+    "next": ("r.queued_at IS NOT NULL", "r.queued_at, r.id"),  # in the order they were chosen
+    "made": ("r.made_at IS NOT NULL", "r.made_at DESC, r.id DESC"),  # most recent first
+}
+
+
+def list_recipes(q: str | None = None, tags: list[str] | None = None, saved: bool = False, view: str = ""):
     where, params = [], []
+    order = "r.created_at DESC"
+    if view in VIEWS:
+        condition, order = VIEWS[view]
+        where.append(condition)
     if saved:
         where.append("r.is_favorite")
     if q:
@@ -139,12 +150,12 @@ def list_recipes(q: str | None = None, tags: list[str] | None = None, saved: boo
         )
         params += [tags, len(tags)]
     sql = (
-        f"SELECT r.id, r.title, r.servings, r.prep_minutes, r.cook_minutes, r.is_favorite, {PHOTO}, {TAGS_AGG} AS tags "
+        f"SELECT r.id, r.title, r.servings, r.prep_minutes, r.cook_minutes, r.is_favorite, r.queued_at, r.made_at, {PHOTO}, {TAGS_AGG} AS tags "
         "FROM recipes r "
         "LEFT JOIN recipe_tags rt ON rt.recipe_id = r.id "
         "LEFT JOIN tags t ON t.id = rt.tag_id "
         + ("WHERE " + " AND ".join(where) + " " if where else "")
-        + "GROUP BY r.id ORDER BY r.created_at DESC"
+        + f"GROUP BY r.id ORDER BY {order}"
     )
     with get_conn() as conn:
         return conn.execute(sql, params).fetchall()
@@ -154,7 +165,7 @@ def get_recipe(rid: int):
     with get_conn() as conn:
         recipe = conn.execute(
             "SELECT r.id, r.title, r.ingredients, r.steps, r.source_url, r.notes, "
-            "r.servings, r.prep_minutes, r.cook_minutes, "
+            "r.servings, r.prep_minutes, r.cook_minutes, r.queued_at, r.made_at, "
             f"{PHOTO}, {TAGS_AGG} AS tags "
             "FROM recipes r "
             "LEFT JOIN recipe_tags rt ON rt.recipe_id = r.id "
@@ -186,6 +197,21 @@ def set_favorite(rid: int, saved: bool):
         return conn.execute(
             "UPDATE recipes SET is_favorite = %s WHERE id = %s RETURNING id, title, is_favorite",
             (saved, rid),
+        ).fetchone()
+
+
+def set_mark(rid: int, mark: str, on: bool):
+    """Put a recipe on or off "Make next" or "Made". None if there is no such recipe.
+
+    Making a recipe takes it off "Make next". updated_at is left alone, as for saving.
+    """
+    if mark == "next":
+        change = "queued_at = " + ("coalesce(queued_at, now())" if on else "NULL")
+    else:
+        change = "made_at = now(), queued_at = NULL" if on else "made_at = NULL"
+    with get_conn() as conn:
+        return conn.execute(
+            f"UPDATE recipes SET {change} WHERE id = %s RETURNING id, queued_at, made_at", (rid,)
         ).fetchone()
 
 

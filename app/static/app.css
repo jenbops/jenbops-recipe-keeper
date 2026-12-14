@@ -243,7 +243,16 @@ main .welcome h1 { font-size: clamp(2.3rem, 5vw, 3.6rem); margin: .25rem 0; }
 
 /* recipe cards */
 .cards { list-style: none; padding: 0; margin: 1.25rem 0; display: grid; gap: 1.25rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.cards li { display: flex; position: relative; }
+.cards li { display: flex; flex-direction: column; position: relative; }
+/* "Make next" and "I made this", on cards and the recipe page */
+.marks { display: flex; flex-wrap: wrap; gap: .5rem; margin: .5rem 0; }
+.marks form { flex: 1; margin: 0; }
+.marks button {
+  width: 100%; min-height: 44px; padding: 0 .6rem; cursor: pointer; border-radius: 12px; font-weight: 600; font-size: .9rem;
+  border: 1px solid var(--search-border); background: var(--card); color: var(--text);
+}
+.marks button.on { background: var(--btn-from); border-color: var(--btn-from); color: var(--btn-text); }
+h1 + .marks { max-width: 24rem; }
 .bookmark { position: absolute; top: .6rem; right: .6rem; margin: 0; }
 .bookmark button {
   display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; cursor: pointer;
@@ -302,13 +311,13 @@ textarea:focus-visible, summary:focus-visible, .list a:focus-visible,
   .chips details[open] { flex-basis: auto; }
   .chips details[open] > div { flex-wrap: nowrap; }
   .bottom-nav {
-    position: fixed; inset: auto 0 0 0; z-index: 6; display: grid; grid-template-columns: repeat(4, 1fr); gap: .25rem;
+    position: fixed; inset: auto 0 0 0; z-index: 6; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .1rem;
     padding: .4rem .5rem calc(.4rem + env(safe-area-inset-bottom));
     background: var(--sidebar, var(--card)); border-top: 1px solid var(--border);
   }
   .bottom-nav a {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem; min-height: 52px;
-    border-radius: 12px; color: var(--text); text-decoration: none; font-size: .8rem; font-weight: 600;
+    border-radius: 12px; color: var(--text); text-decoration: none; font-size: .8rem; font-weight: 600; text-align: center; line-height: 1.15;
   }
   .bottom-nav a[aria-current="page"] { background: var(--nav-active-bg, var(--chip)); color: var(--nav-active-text, var(--chip-text)); }
   .bottom-nav a.add { background: linear-gradient(180deg, var(--btn-from), var(--btn-to)); color: var(--btn-text); }
