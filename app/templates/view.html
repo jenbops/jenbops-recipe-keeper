@@ -2,6 +2,7 @@
 {% block content %}
 <a class="back" href="/">← All recipes</a>
 <h1>{{ r.title }}</h1>
+{% include "_marks.html" %}
 {% if photo %}
 <figure class="photo">
   <img src="/photo/{{ photo.token }}" alt="Photo of {{ r.title }}">

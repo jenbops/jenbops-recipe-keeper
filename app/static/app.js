@@ -5,6 +5,14 @@
   if (date) {
     date.textContent = new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
   }
+  // "Made Dec 14" in the reader's own time zone, also after a button swaps in new HTML
+  function localDates() {
+    document.querySelectorAll(".marks time").forEach(function (t) {
+      t.textContent = new Date(t.dateTime).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    });
+  }
+  localDates();
+  document.addEventListener("htmx:afterSettle", localDates);
   // "All recipes" clears the tag chips and keeps what is typed in the search box
   var all = document.getElementById("all-chip");
   if (all) {

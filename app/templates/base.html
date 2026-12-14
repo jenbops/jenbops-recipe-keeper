@@ -15,8 +15,11 @@
 {% set path = request.url.path %}
 {% macro nav_links() %}
   {% set in_saved = path == '/' and request.query_params.get('saved') %}
-  <a href="/" {% if path == '/' and not in_saved %}aria-current="page"{% endif %}>{{ icon('home') }}<span>Home</span></a>
+  {% set in_view = request.query_params.get('view') if path == '/' else none %}
+  <a href="/" {% if path == '/' and not in_saved and not in_view %}aria-current="page"{% endif %}>{{ icon('home') }}<span>Home</span></a>
   <a href="/?saved=1" {% if in_saved %}aria-current="page"{% endif %}>{{ icon('heart') }}<span>Saved</span></a>
+  <a href="/?view=next" {% if in_view == 'next' %}aria-current="page"{% endif %}>{{ icon('next') }}<span>Make next</span></a>
+  <a href="/?view=made" {% if in_view == 'made' %}aria-current="page"{% endif %}>{{ icon('check') }}<span>Made</span></a>
   <a class="add" href="/r/new" {% if path == '/r/new' %}aria-current="page"{% endif %}>{{ icon('plus') }}<span>Add recipe</span></a>
   <a href="/shopping" {% if path == '/shopping' %}aria-current="page"{% endif %}>{{ icon('cart') }}<span>Shopping list</span></a>
 {% endmacro %}
@@ -56,7 +59,7 @@
           <input type="search" id="q" name="q" value="{{ q | default('') }}" placeholder="Search your recipes..."
                  aria-label="Search your recipes" autocomplete="off"
                  {% if path == '/' %}hx-get="/partials/list" hx-trigger="input changed delay:300ms, search"
-                 hx-include="[name='tag'], [name='saved']" hx-target="#results"{% endif %}>
+                 hx-include="[name='tag'], [name='saved'], [name='view']" hx-target="#results"{% endif %}>
         </form>
         <a class="btn primary top-add" href="/r/new">{{ icon('plus') }}<span>Add recipe</span></a>
       </header>

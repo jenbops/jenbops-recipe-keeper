@@ -2,6 +2,8 @@ import re
 from pathlib import Path
 from urllib.parse import urlencode, urljoin
 
+from typing import Literal
+
 from fastapi import APIRouter, Form, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
@@ -108,8 +110,10 @@ def _first_sentence(notes: str | None) -> str | None:
 
 
 @router.get("/", response_class=HTMLResponse)
-def home(request: Request, q: str = "", tag: list[str] = Query(default=[]), saved: bool = False):
-    featured = None if saved else repo.featured_recipe()
+def home(request: Request, q: str = "", tag: list[str] = Query(default=[]), saved: bool = False,
+         view: str = ""):
+    view = view if view in repo.VIEWS else ""
+    featured = None if saved or view else repo.featured_recipe()
     if featured:
         featured["description"] = _first_sentence(featured["notes"])
     used = [t for t in repo.list_tags() if t["recipes"]]
@@ -117,8 +121,9 @@ def home(request: Request, q: str = "", tag: list[str] = Query(default=[]), save
         request,
         "index.html",
         {
-            "recipes": repo.list_recipes(q, tag, saved),
+            "recipes": repo.list_recipes(q, tag, saved, view),
             "saved": saved,
+            "view": view,
             "featured": featured,
             "total": repo.count_recipes(),
             "tags": sorted(used, key=lambda t: (-t["recipes"], t["name"])),  # most used first
@@ -129,15 +134,27 @@ def home(request: Request, q: str = "", tag: list[str] = Query(default=[]), save
 
 
 @router.get("/partials/list", response_class=HTMLResponse)
-def list_partial(request: Request, q: str = "", tag: list[str] = Query(default=[]), saved: bool = False):
+def list_partial(request: Request, q: str = "", tag: list[str] = Query(default=[]), saved: bool = False,
+                 view: str = ""):
+    view = view if view in repo.VIEWS else ""
     response = templates.TemplateResponse(
         request, "_list.html",
-        {"recipes": repo.list_recipes(q, tag, saved), "q": q, "selected": tag, "saved": saved},
+        {"recipes": repo.list_recipes(q, tag, saved, view), "q": q, "selected": tag, "saved": saved, "view": view},
     )
     # keep the address bar in step (/?q=...&tag=...), so Back and reload keep the filters
-    query = urlencode([("saved", 1)] * saved + [("q", q)] * bool(q) + [("tag", t) for t in tag])
+    query = urlencode([("saved", 1)] * saved + [("view", view)] * bool(view) + [("q", q)] * bool(q) + [("tag", t) for t in tag])
     response.headers["HX-Replace-Url"] = f"/?{query}" if query else "/"
     return response
+
+
+@router.post("/r/{recipe_id}/mark", response_class=HTMLResponse)
+def set_mark(request: Request, recipe_id: int, mark: Literal["next", "made"] = Form(...), on: bool = Form(...)):
+    recipe = repo.set_mark(recipe_id, mark, on)
+    if recipe is None:
+        raise HTTPException(status_code=404, detail="Recipe not found")
+    if request.headers.get("HX-Request"):  # htmx swaps just the two buttons
+        return templates.TemplateResponse(request, "_marks.html", {"r": recipe})
+    return RedirectResponse(f"/r/{recipe_id}", status_code=303)
 
 
 @router.post("/r/{recipe_id}/favorite", response_class=HTMLResponse)
