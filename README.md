@@ -146,6 +146,18 @@ Migration 005 adds the `recipe_steps` table and the `ingredients.step_no` column
 
 Migration 006 adds `recipes.is_favorite` for saved recipes. Existing recipes start as not saved.
 
+## Adding photos to recipes that have none
+
+This uses the source page's photo when the recipe has a link, and an AI photo otherwise. It never replaces a photo. It needs the two Cloudflare AI settings in `.env`.
+
+```bash
+./scripts/backup-local.sh
+docker compose run --rm --build web python -m app.add_photos --dry-run   # list them, write nothing
+docker compose run --rm --build web python -m app.add_photos --apply     # or --apply --id 12 13
+```
+
+If it stops because the daily free allowance is used up, run it again the next day. To redo an AI photo, open the recipe's Edit page, press **Try another AI photo**, and save.
+
 ## Cleaning up pasted recipes
 
 Recipes copied from the web often bring bullets, emojis, markdown symbols, hashtags and captions with them. This tool cleans those recipes and adds the grid steps. It only looks at recipes that have no separate steps yet, so running it twice changes nothing.

@@ -296,6 +296,7 @@ def edit_form(request: Request, recipe_id: int):
             "r": recipe,
             "all_tags": repo.list_tags(),
             "photo": recipe["photo"] and photos.info(recipe["photo"]),
+            "can_generate": photo_ai.configured(),
             "grid_steps_text": steps_to_text(recipe["step_rows"]),
         },
     )
