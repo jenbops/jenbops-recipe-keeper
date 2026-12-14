@@ -58,6 +58,12 @@ label { display: block; margin: 1rem 0 .25rem; font-weight: 600; color: var(--mu
 img.art { display: block; width: 100%; object-fit: cover; }
 label.check { display: flex; align-items: center; gap: .5rem; }
 label.check input { width: 24px; height: 24px; margin: 0; }
+.photo-tools { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+.photo-tools label { margin: 0; font-weight: 400; }
+/* the file box stays reachable by keyboard; its label is the button people see */
+label.file { position: relative; cursor: pointer; }
+label.file input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+label.file:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 /* buttons */
 .btn {

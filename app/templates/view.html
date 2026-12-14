@@ -9,6 +9,7 @@
   {% if photo.ai_generated %}<figcaption class="hint">AI-generated photo</figcaption>{% endif %}
 </figure>
 {% endif %}
+{% if not photo %}<p><a class="btn" href="/r/{{ r.id }}/edit">Add a photo</a></p>{% endif %}
 {% set bits = [] %}
 {% if r.servings is not none %}{% set _ = bits.append("Serves " ~ r.servings) %}{% endif %}
 {% if r.prep_minutes is not none %}{% set _ = bits.append("Prep: " ~ r.prep_minutes ~ " min") %}{% endif %}

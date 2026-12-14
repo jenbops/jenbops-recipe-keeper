@@ -4,7 +4,7 @@ from urllib.parse import urlencode, urljoin
 
 from typing import Literal
 
-from fastapi import APIRouter, Form, HTTPException, Query, Request
+from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from .scaling import scale_rows
@@ -12,7 +12,7 @@ from .grid import build_grid, parse_steps, steps_to_text
 from .themes import THEMES, DEFAULT, theme_context
 
 from . import photo_ai, photos, repo
-from .page_fetch import FetchError, fetch_image, fetch_page, strip_tracking
+from .page_fetch import MAX_IMAGE_BYTES, FetchError, fetch_image, fetch_page, strip_tracking
 from .recipe_parse import parse_recipe
 
 router = APIRouter()
@@ -201,10 +201,30 @@ def another_photo(
     steps: str = Form(""),
     photo_token: str = Form(""),
 ):
-    # "Try another": keeps the current picture if a new one can't be made
-    photo, message = _ai_photo(title, ingredients, steps)
+    # keeps the current picture if a new one can't be made
+    if title.strip():
+        photo, message = _ai_photo(title, ingredients, steps)
+    else:
+        photo, message = None, "Add a title first, so the AI knows what to picture."
     return templates.TemplateResponse(request, "_photo.html", {
         "photo": photo or photos.info(photo_token), "photo_message": message,
+        "can_generate": photo_ai.configured(),
+    })
+
+
+@router.post("/r/new/photo/upload", response_class=HTMLResponse)
+def upload_photo(request: Request, photo: UploadFile = File(...), photo_token: str = Form("")):
+    # the person's own screenshot or photo; held like any other until they press Save
+    data = photo.file.read(MAX_IMAGE_BYTES + 1)
+    stored, message = None, None
+    if len(data) > MAX_IMAGE_BYTES:
+        message = "That picture is too large (5 MB at most)."
+    else:
+        stored = photos.store(data)
+        if stored is None:
+            message = "That file isn't a JPEG, PNG or WEBP picture."
+    return templates.TemplateResponse(request, "_photo.html", {
+        "photo": stored or photos.info(photo_token), "photo_message": message,
         "can_generate": photo_ai.configured(),
     })
 
@@ -247,7 +267,8 @@ def import_from_link(request: Request, url: str = Form("")):
 @router.get("/r/new", response_class=HTMLResponse)
 def new_form(request: Request):
     return templates.TemplateResponse(
-        request, "form.html", {"r": None, "all_tags": repo.list_tags()}
+        request, "form.html",
+        {"r": None, "all_tags": repo.list_tags(), "can_generate": photo_ai.configured()},
     )
 
 
