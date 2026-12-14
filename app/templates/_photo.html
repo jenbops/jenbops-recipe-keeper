@@ -7,9 +7,16 @@
   </figure>
   <input type="hidden" name="photo_token" value="{{ photo.token }}">
   <label class="check"><input type="checkbox" name="remove_photo" value="1"> Remove photo</label>
-  {% if photo.ai_generated and can_generate %}
-  <button type="button" class="btn" hx-post="/r/new/photo" hx-include="closest form"
-          hx-target="#photo-block" hx-swap="outerHTML" hx-disabled-elt="this">Try another AI photo</button>
   {% endif %}
-  {% endif %}
+  <div class="photo-tools">
+    {# no name: app.js sends the picture on its own, so saving the form doesn't send it again #}
+    <label class="btn file">{{ 'Use a different picture' if photo else 'Add a picture' }}
+      <input type="file" id="photo-file" accept="image/jpeg,image/png,image/webp">
+    </label>
+    {% if can_generate %}
+    <button type="button" class="btn" hx-post="/r/new/photo" hx-include="closest form"
+            hx-target="#photo-block" hx-swap="outerHTML" hx-disabled-elt="this">{{ 'Try another AI photo' if photo and photo.ai_generated else 'Make an AI photo' }}</button>
+    {% endif %}
+  </div>
+  <p class="hint">Choose a screenshot or photo, or take one. On a computer you can also paste a screenshot here.</p>
 </div>

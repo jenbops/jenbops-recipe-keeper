@@ -146,6 +146,10 @@ Migration 005 adds the `recipe_steps` table and the `ingredients.step_no` column
 
 Migration 006 adds `recipes.is_favorite` for saved recipes. Existing recipes start as not saved.
 
+## Your own photos
+
+On the Add or Edit form, **Add a picture** takes a screenshot or photo from your device (large ones are shrunk before upload), and on a computer you can paste a screenshot. **Make an AI photo** appears when the Cloudflare AI settings are in `.env`. Nothing is kept until you press **Save**.
+
 ## Make next and Made
 
 Each recipe has **Make next** and **I made this** buttons. **Make next** lists your picks in the order you chose them. **I made this** records the date, moves the recipe to **Made**, and takes it off **Make next**. These are separate from **Saved** (the heart). Migration 008 adds the two dates; existing recipes start on neither list.

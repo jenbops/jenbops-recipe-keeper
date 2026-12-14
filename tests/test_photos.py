@@ -147,3 +147,51 @@ def test_generate_reads_the_service_reply(monkeypatch):
     monkeypatch.setattr(photo_ai.urllib.request, "urlopen", refuse)
     with pytest.raises(photo_ai.PhotoError, match="token"):
         photo_ai.generate("Toast", "bread", "toast")
+
+
+def upload(client, data, token="", headers=HTMX):
+    return client.post("/r/new/photo/upload", files={"photo": ("shot.jpg", data, "image/jpeg")},
+                       data={"photo_token": token}, headers=headers)
+
+
+def token_in(text):
+    found = re.search(r'name="photo_token" value="([^"]+)"', text)
+    return found and found.group(1)
+
+
+def test_form_offers_a_picture_and_ai_only_when_set_up(client, monkeypatch):
+    plain = client.get("/r/new").text
+    assert 'id="photo-file"' in plain and "Make an AI photo" not in plain
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "acct")
+    monkeypatch.setenv("CLOUDFLARE_AI_TOKEN", "secret")
+    assert "Make an AI photo" in client.get("/r/new").text
+
+
+def test_own_picture_is_kept_on_save_and_not_marked_ai(client):
+    token = token_in(upload(client, JPEG).text)
+    rid = client.post("/r/new", data={"title": "Toast", "photo_token": token},
+                      follow_redirects=False).headers["location"].rsplit("/", 1)[1]
+    assert client.get(f"/photo/{token}").content == JPEG
+    page = client.get(f"/r/{rid}").text
+    assert f"/photo/{token}" in page and "AI-generated" not in page and "Add a photo" not in page
+
+
+def test_bad_or_huge_upload_keeps_the_current_picture(client):
+    token = token_in(upload(client, JPEG).text)
+    for data, words in ((b"not a picture", "isn&#39;t a JPEG"), (b"\xff\xd8\xff" + b"0" * (5 * 1024 * 1024), "too large")):
+        reply = upload(client, data, token).text
+        assert words in reply and token_in(reply) == token
+
+
+def test_cross_site_upload_is_blocked(client):
+    assert upload(client, JPEG, headers={"Origin": "https://evil.example"}).status_code == 403
+
+
+def test_ai_photo_needs_a_title(client, ai):
+    reply = client.post("/r/new/photo", data={"title": " "}, headers=HTMX).text
+    assert "Add a title first" in reply and ai == []
+
+
+def test_recipe_without_photo_links_to_adding_one(client):
+    rid = client.post("/r/new", data={"title": "Toast"}, follow_redirects=False).headers["location"]
+    assert "Add a photo" in client.get(rid).text
