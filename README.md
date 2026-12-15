@@ -99,18 +99,10 @@ There is one copy of the app and one database: what is added on a phone is saved
 │   ├── schema.sql          # full schema, used for new databases and tests
 │   └── migrations/         # numbered, safe-to-rerun changes (001 to 008)
 ├── tests/                  # pytest tests
-├── deploy/                 # systemd service and timer for the VM's release watcher
-├── ansible/
-│   ├── site.yaml               # the playbook: what the VM should look like
-│   └── inventory.example.yaml  # template; copy to inventory.yaml (git-ignored) and fill in
 ├── scripts/
-│   ├── backup.sh               # cloud VM: nightly backup to Cloud Storage
 │   ├── backup-local.sh         # Mac: nightly backup to ~/Backups/recipe-keeper
 │   ├── restore-local.sh        # Mac: safe restore test, or live restore
-│   ├── push-local-to-cloud.sh  # Mac: replace the cloud database with the local one
-│   ├── migrate.sh              # apply any migrations that have not run yet
-│   ├── deploy-watch.sh         # VM: check for a newly approved release
-│   └── deploy.sh               # VM: back up, check out the tag, migrate, rebuild, health check
+│   └── migrate.sh              # apply any migrations that have not run yet
 └── infra/                  # Terraform
     ├── main.tf  variables.tf  outputs.tf
     └── startup.sh          # creates a 2 GB swap file on first boot
@@ -142,7 +134,7 @@ docker compose run --rm --build test
 
 ## Database changes (migrations)
 
-Schema changes are numbered files in `db/migrations/`, each written so it is safe to run twice, and mirrored in `db/schema.sql`. `./scripts/migrate.sh` applies the ones that have not run yet and records them in a `schema_migrations` table. The VM runs it automatically on every deploy.
+Schema changes are numbered files in `db/migrations/`, each written so it is safe to run twice, and mirrored in `db/schema.sql`. `./scripts/migrate.sh` applies the ones that have not run yet and records them in a `schema_migrations` table. Run it after pulling a change that adds a migration, before rebuilding `web`.
 
 Migration 005 adds the `recipe_steps` table and the `ingredients.step_no` column for the grid view. It only adds; existing recipes are not rewritten.
 
@@ -292,7 +284,7 @@ It is scheduled with launchd, the macOS scheduler, through `~/Library/LaunchAgen
 
 ## Archived: Google Cloud hosting
 
-Until 2026-12-13 the app ran on a Google Cloud VM, built with Terraform and configured with Ansible, with tag-triggered releases through Cloud Build. `infra/`, `ansible/`, `deploy/`, the cloud scripts (`backup.sh`, `deploy.sh`, `deploy-watch.sh`, `push-local-to-cloud.sh`) and the `cloudbuild*.yaml` files are kept as a record of that setup and are no longer used.
+Until 2026-12-13 the app ran on a Google Cloud VM, built with Terraform and configured with Ansible, with tag-triggered releases through Cloud Build. `infra/` and the `cloudbuild*.yaml` files are kept until the Google Cloud project is deleted and are no longer used. The Ansible playbook, the VM deploy timer and the cloud scripts were removed on 2026-12-15; they remain in git history before that date.
 
 ## Roadmap
 
