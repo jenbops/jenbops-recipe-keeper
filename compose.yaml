@@ -9,7 +9,7 @@ services:
     restart: unless-stopped
     ports:
       # publishes the port only to the host machine, so nothing else can reach it
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
     volumes:
       # stores the data in a named volume (pgdata), so recipes survive restarts
       - pgdata:/var/lib/postgresql/data
@@ -29,7 +29,7 @@ services:
       # "db" is the database container's name; Compose lets containers find each other by service name
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:${WEB_PORT:-8000}:8000"
     # waits until the database passes its healthcheck before starting
     depends_on:
       db:
@@ -37,7 +37,7 @@ services:
 
   # cloudflared: connects out to Cloudflare so visitors can reach the app with no open ports
   cloudflared:
-    image: cloudflare/cloudflared:latest
+    image: cloudflare/cloudflared:2026.12.0  # pinned; change on purpose, not by accident
     command: tunnel --no-autoupdate run
     # the tunnel token lives only in .env.prod, so db, web and test never receive it
     env_file: .env.prod
