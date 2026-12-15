@@ -39,8 +39,8 @@ services:
   cloudflared:
     image: cloudflare/cloudflared:latest
     command: tunnel --no-autoupdate run
-    environment:
-      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    # the tunnel token lives only in .env.prod, so db, web and test never receive it
+    env_file: .env.prod
     restart: unless-stopped
     # "profiles" keeps this off on your Mac: it only starts when the prod profile is on
     profiles: ["prod"]

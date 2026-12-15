@@ -74,6 +74,7 @@ There is one copy of the app and one database: what is added on a phone is saved
 ├── requirements.txt        # pinned dependency versions
 ├── requirements-dev.txt    # test-only dependencies
 ├── .env.example            # template for the local, git-ignored .env
+├── .env.prod.example       # template for .env.prod (the tunnel token, live machine only)
 ├── app/
 │   ├── main.py             # JSON endpoints, security middleware
 │   ├── ui.py               # HTML pages (list, view, add, edit, delete, theme picker)
@@ -198,7 +199,7 @@ Known-good versions are marked with Git tags (`v1.0` and up). Never move or dele
 
 ## Hosting
 
-- `.env` holds `TUNNEL_TOKEN`. Start the tunnel once with `docker compose --profile prod up -d cloudflared`; Docker restarts it after that.
+- `.env.prod` (git-ignored, mode 600) holds `TUNNEL_TOKEN`, and only the `cloudflared` container reads it; `.env` has no tunnel token. Start the tunnel once with `docker compose --profile prod up -d cloudflared`; Docker restarts it after that.
 - In Cloudflare, the tunnel's published application `recipes.jenb-ops.dev` points to `http://web:8000`, behind an Access application.
 - The Mac must be on and awake: `sudo pmset -c sleep 0`, and OrbStack set to start at login.
 - After a restart, someone has to log in (FileVault) before the site comes back.
@@ -280,7 +281,7 @@ It is scheduled with launchd, the macOS scheduler, through `~/Library/LaunchAgen
 - Security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`)
 - All database access uses parameterized queries (no string-built Structured Query Language (SQL))
 - App container runs as a non-root user; dependency versions are pinned
-- Secrets live only in the git-ignored `.env`
+- Secrets live only in the git-ignored `.env` and `.env.prod`; the tunnel token is in `.env.prod` alone, so the database, web and test containers never receive it
 
 ## Archived: Google Cloud hosting
 
