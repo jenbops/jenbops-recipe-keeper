@@ -121,3 +121,18 @@ def test_migration_is_safe_to_run_twice(test_database):
     with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
         conn.execute(sql)
         conn.execute(sql)
+
+def test_amounts_too_large_for_the_list_get_a_clean_422_and_save_nothing(client):
+    rid = make_recipe(client, servings=1, ingredients="3 eggs\n9000000 cups flour")
+    response = add(client, rid, servings="1000")
+    assert response.status_code == 422
+    assert "too large" in response.json()["detail"]
+    assert shopping_repo.list_items() == []
+
+
+def test_bad_or_empty_requests_never_crash(client):
+    rid = make_recipe(client, servings=4, ingredients="2 cups flour")
+    for form in ({}, {"servings": ""}, {"servings": "abc"}, {"servings": "0"}, {"servings": "1001"}):
+        assert add(client, rid, **form).status_code in (303, 422)
+    assert client.post("/shopping/add/abc").status_code == 422
+    assert client.post("/shopping/add/999999").status_code == 404

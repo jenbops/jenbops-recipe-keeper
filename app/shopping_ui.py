@@ -1,5 +1,6 @@
 from pathlib import Path
 from .ui import templates
+import psycopg
 from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from . import shopping_repo
@@ -23,7 +24,12 @@ def shopping_page(request: Request):
 @router.post("/shopping/add/{recipe_id}")
 def add_to_list(recipe_id: int, servings: str = Form("")):
     value = _whole_number(servings, "Servings", 1, 1000)
-    if not shopping_repo.add_recipe(recipe_id, value):
+    try:
+        found = shopping_repo.add_recipe(recipe_id, value)
+    except psycopg.errors.NumericValueOutOfRange:
+        # a scaled or summed amount does not fit the quantity column; nothing was saved
+        raise HTTPException(status_code=422, detail="Those amounts are too large for the shopping list")
+    if not found:
         raise HTTPException(status_code=404, detail="Recipe not found")
     return RedirectResponse("/shopping", status_code=303)
 

@@ -1,3 +1,4 @@
+import logging
 from urllib.parse import urlparse
 
 from fastapi import FastAPI, HTTPException, Query, Request
@@ -12,6 +13,14 @@ from .ui import router as ui_router
 from .shopping_ui import router as shopping_router
 
 app = FastAPI(title="Recipe Keeper")
+log = logging.getLogger("uvicorn.error")
+
+
+@app.exception_handler(Exception)
+async def unexpected_error(request: Request, exc: Exception):
+    # Any crash we did not plan for: log the details here, show the visitor nothing internal
+    log.error("Unhandled error on %s %s", request.method, request.url.path, exc_info=exc)
+    return JSONResponse({"detail": "Something went wrong"}, status_code=500)
 
 
 @app.middleware("http")
