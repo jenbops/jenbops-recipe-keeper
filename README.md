@@ -187,13 +187,15 @@ The matching is a best guess from shared words. Check each recipe afterward and 
 
 ## Updating the live app
 
-The running containers are the live site, so a rebuild changes what phones see.
+The live site runs from its own checkout, `~/recipe-live/`, at a release tag. Your working folder (`~/repos/jenbops-recipe-keeper`) never serves the site: its `.env` sets `COMPOSE_PROJECT_NAME=recipe-dev` and other ports, so `docker compose` there cannot touch the live containers. The live Compose project is always named `jenbops-recipe-keeper`, because the database volume is `jenbops-recipe-keeper_pgdata`. Never rename it, and never run `docker compose down -v` on it.
 
-1. Merge to `main` through a pull request.
-2. Back up: `./scripts/backup-local.sh`
-3. `git switch main && git pull --ff-only`
+1. Merge to `main` through a pull request, then tag it: `git tag -a vX.Y -m "..." && git push origin vX.Y`
+2. Back up: `~/recipe-live/scripts/backup-local.sh` and note the recipe counts
+3. `cd ~/recipe-live && git fetch --tags && git checkout vX.Y`
 4. After a schema change: `./scripts/migrate.sh`
-5. `docker compose up -d --build web`
+5. `./scripts/live-up.sh` (refuses to run unless on a clean release tag), then compare recipe counts, not just the HTTP status
+
+The backup, migrate and restore scripts always target the live project, wherever they are run from.
 
 Known-good versions are marked with Git tags (`v1.0` and up). Never move or delete a released tag. Try experiments in a separate Compose project (`docker compose -p lab`) with its own ports and database.
 

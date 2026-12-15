@@ -2,6 +2,9 @@
 # Applies any db/migrations/*.sql files that have not run yet, in filename order.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# the live Compose project (never the dev folder's own project); same name as the live volume prefix
+LIVE_PROJECT="${LIVE_PROJECT:-jenbops-recipe-keeper}"
+dc() { docker compose -p "$LIVE_PROJECT" "$@"; }
 
 # read just the two settings we need from .env (we don't "source" the whole file,
 # because a password with special characters could confuse the shell)
@@ -10,7 +13,7 @@ POSTGRES_DB=$(grep '^POSTGRES_DB=' .env | cut -d= -f2-)
 
 # run psql inside the database container; stop at the first SQL error
 psql_run() {
-  docker compose exec -T db psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" "$@"
+  dc exec -T db psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" "$@"
 }
 
 # the table that remembers which files have run

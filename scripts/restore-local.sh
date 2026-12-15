@@ -6,7 +6,10 @@
 set -euo pipefail
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 
-REPO="$HOME/repos/jenbops-recipe-keeper"
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
+# the live Compose project (never the dev folder's own project); same name as the live volume prefix
+LIVE_PROJECT="${LIVE_PROJECT:-jenbops-recipe-keeper}"
+dc() { docker compose -p "$LIVE_PROJECT" "$@"; }
 DEST="$HOME/Backups/recipe-keeper"
 LIVE=0
 FILE=""
@@ -22,7 +25,7 @@ done
 cd "$REPO"
 
 # if the restore fails partway, make sure the app is running again and say where the safety copy is
-trap 'echo "Restore FAILED. Backups are in $DEST" >&2; docker compose start web >/dev/null 2>&1 || true' ERR
+trap 'echo "Restore FAILED. Backups are in $DEST" >&2; dc start web >/dev/null 2>&1 || true' ERR
 
 # no file given: use the newest backup
 if [ -z "$FILE" ]; then
@@ -33,7 +36,7 @@ gunzip -t "$FILE"   # checks the gzip file is intact before using it
 echo "Using backup: $FILE"
 
 # helper: run psql inside the db container; stop at the first SQL error
-psql_db() { docker compose exec -T db psql -U recipes -v ON_ERROR_STOP=1 "$@"; }
+psql_db() { dc exec -T db psql -U recipes -v ON_ERROR_STOP=1 "$@"; }
 
 COUNTS="SELECT (SELECT count(*) FROM recipes) AS recipes, (SELECT count(*) FROM tags) AS tags;"
 
@@ -57,10 +60,10 @@ read -r -p "Type RESTORE to continue: " ANSWER
 echo "Taking a safety backup of the current data first..."
 "$REPO/scripts/backup-local.sh"
 
-docker compose stop web
+dc stop web
 psql_db -d postgres -c "DROP DATABASE recipes WITH (FORCE);"
 psql_db -d postgres -c "CREATE DATABASE recipes;"
 gunzip -c "$FILE" | psql_db -d recipes -1 -q -f -
-docker compose start web
+dc start web
 psql_db -d recipes -c "$COUNTS"
 echo "Live restore complete."
