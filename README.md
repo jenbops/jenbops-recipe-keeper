@@ -197,7 +197,17 @@ The live site runs from its own checkout, `~/recipe-live/`, at a release tag. Yo
 
 The backup, migrate and restore scripts always target the live project, wherever they are run from.
 
-Known-good versions are marked with Git tags (`v1.0` and up). Never move or delete a released tag. Try experiments in a separate Compose project (`docker compose -p lab`) with its own ports and database.
+Known-good versions are marked with Git tags (`v1.0` and up). Never move or delete a released tag.
+
+## The lab stack (for experiments and security scans)
+
+Never point a scanner, a fuzzer or a risky experiment at the live site. A ZAP baseline scan once deleted every recipe on the live site, because its spider submits forms, including the delete buttons.
+
+- `./scripts/lab-up.sh` starts project `lab` with its own database volume (`lab_pgdata`), its own generated password and ports 8101 (web) and 5533 (database). It holds none of the live secrets (no tunnel token, no AI token). It restores the newest backup from `~/Backups/recipe-keeper` into the lab and prints the counts. Run it again to reset the lab. Pass a backup file to use a specific one.
+- Scan or break `http://127.0.0.1:8101` as much as you like. The live site is on port 8000 in another project.
+- `./scripts/lab-down.sh` deletes the lab containers and volume (only the project named `lab`) after you type `lab`.
+- Settings live in the git-ignored `.env.lab`, which `lab-up.sh` writes on first run.
+
 
 ## Hosting
 
