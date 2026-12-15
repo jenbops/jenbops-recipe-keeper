@@ -4,7 +4,7 @@ services:
     # the pre-built PostgreSQL 17 on Alpine, a very small Linux
     image: postgres:17-alpine
     # loads your database user, password, and name from .env
-    env_file: .env
+    env_file: ${ENV_FILE:-.env}
     # restart automatically after a crash or VM reboot
     restart: unless-stopped
     ports:
@@ -23,7 +23,7 @@ services:
   web:
     # builds the image from the Dockerfile in this folder
     build: .
-    env_file: .env
+    env_file: ${ENV_FILE:-.env}
     restart: unless-stopped
     environment:
       # "db" is the database container's name; Compose lets containers find each other by service name
@@ -51,7 +51,7 @@ services:
     build:
       context: .
       target: test
-    env_file: .env
+    env_file: ${ENV_FILE:-.env}
     environment:
       # points at the maintenance database "postgres"; tests create their own recipes_test database
       TEST_DATABASE_ADMIN_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/postgres
