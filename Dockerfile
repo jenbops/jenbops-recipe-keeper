@@ -20,5 +20,8 @@ CMD ["pytest", "-q"]
 
 # --- prod: the LAST stage is what "docker build ." produces by default ---
 FROM base AS prod
+# pip is only needed at build time; it vendors an old setuptools/pkg_resources
+# (CVE-2025-47273), so drop it from the shipped image
+RUN python -m pip uninstall -y pip
 USER appuser
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
