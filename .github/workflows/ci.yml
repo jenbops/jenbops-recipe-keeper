@@ -1,0 +1,40 @@
+# CI: runs the automated tests on GitHub's own servers (never on the Mac).
+# Runs on every push to a branch, and can be called by deploy.yml before a deploy.
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  workflow_call:
+
+# the job can only read the code, nothing else
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: recipe-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # third-party actions are pinned to a full commit SHA (v7.0.1), not a movable tag
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      # a throwaway Postgres for the tests; the password is for this disposable container only
+      - name: Start a throwaway database
+        run: |
+          docker network create ci
+          docker run -d --name testdb --network ci \
+            -e POSTGRES_PASSWORD=ci-only-password postgres:17-alpine
+          for i in $(seq 1 30); do docker exec testdb pg_isready -U postgres && break; sleep 2; done
+
+      - name: Build the test image
+        run: docker build --target test -t recipe-test .
+
+      - name: Run the tests
+        run: |
+          docker run --rm --network ci \
+            -e TEST_DATABASE_ADMIN_URL=postgresql://postgres:ci-only-password@testdb:5432/postgres \
+            recipe-test
