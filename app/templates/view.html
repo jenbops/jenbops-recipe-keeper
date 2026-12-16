@@ -52,8 +52,6 @@
 
 <div class="actions">
   <a class="btn" href="/r/{{ r.id }}/edit">Edit</a>
-  <form method="post" action="/r/{{ r.id }}/delete" onsubmit="return confirm('Delete this recipe?')">
-    <button type="submit" class="btn danger">Delete</button>
-  </form>
+  <a class="btn danger" href="/r/{{ r.id }}/delete">Delete…</a>
 </div>
 {% endblock %}

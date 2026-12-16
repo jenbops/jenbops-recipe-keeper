@@ -366,8 +366,20 @@ def update(
     return RedirectResponse(f"/r/{recipe_id}", status_code=303)
 
 
+@router.get("/r/{recipe_id}/delete", response_class=HTMLResponse)
+def confirm_delete(request: Request, recipe_id: int):
+    recipe = repo.get_recipe(recipe_id)
+    if recipe is None:
+        raise HTTPException(status_code=404, detail="Recipe not found")
+    return templates.TemplateResponse(request, "confirm_delete.html", {"r": recipe})
+
+
 @router.post("/r/{recipe_id}/delete")
-def delete(recipe_id: int):
+def delete(recipe_id: int, confirm: str = Form("")):
+    # The server asks for the typed word itself: a browser popup can be skipped
+    # by a scanner or a script, this cannot (see the 2026-12-15 incident).
+    if confirm.strip().lower() != "delete":
+        raise HTTPException(status_code=400, detail='Type "delete" to confirm')
     if not repo.delete_recipe(recipe_id):
         raise HTTPException(status_code=404, detail="Recipe not found")
     return RedirectResponse("/", status_code=303)

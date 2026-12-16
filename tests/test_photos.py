@@ -116,7 +116,7 @@ def test_remove_replace_keep_and_delete(client, monkeypatch, ai):
 
     _, token, _ = do_import(client, monkeypatch, page(image="/i.jpg"))
     recipe = save(client, token)
-    client.post(f"{recipe}/delete")
+    client.post(f"{recipe}/delete", data={"confirm": "delete"})
     assert client.get(f"/photo/{token}").status_code == 404
 
 
