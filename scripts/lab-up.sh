@@ -12,7 +12,7 @@ cd "$(dirname "$0")/.."
 
 LAB=lab                                   # fixed on purpose; the live project is jenbops-recipe-keeper
 LAB_ENV=.env.lab
-DEST="$HOME/Backups/recipe-keeper"
+DEST="${BACKUP_DIR:-$HOME/recipe-backups}"
 dc() { docker compose --env-file "$LAB_ENV" -p "$LAB" "$@"; }
 
 # first run: write a lab-only settings file (git-ignored, mode 600)
