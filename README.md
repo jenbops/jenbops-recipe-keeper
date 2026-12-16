@@ -44,7 +44,7 @@ Mac (OrbStack)
      +- web          (FastAPI app)
      +- db           (PostgreSQL 17)
       |
-      +--> nightly pg_dump --> ~/Backups/recipe-keeper
+      +--> nightly pg_dump --> ~/recipe-backups
 ```
 
 There is one copy of the app and one database: what is added on a phone is saved on the Mac.
@@ -101,7 +101,7 @@ There is one copy of the app and one database: what is added on a phone is saved
 │   └── migrations/         # numbered, safe-to-rerun changes (001 to 008)
 ├── tests/                  # pytest tests
 ├── scripts/
-│   ├── backup-local.sh         # Mac: nightly backup to ~/Backups/recipe-keeper
+│   ├── backup-local.sh         # Mac: nightly backup to ~/recipe-backups
 │   ├── restore-local.sh        # Mac: safe restore test, or live restore
 │   └── migrate.sh              # apply any migrations that have not run yet
 └── infra/                  # Terraform
@@ -264,9 +264,11 @@ shopping_items  (standalone; remembers which recipes it came from)
 
 A backup you have never restored is not proven: run the restore test after any change to the backup scripts.
 
-`scripts/backup-local.sh` dumps the local Docker database to `~/Backups/recipe-keeper/`, writes to a temporary file first, rejects suspiciously small dumps, and keeps the newest 14 backups. Docker (OrbStack) must be running.
+`scripts/backup-local.sh` dumps the live Docker database to `~/recipe-backups/` (override with `BACKUP_DIR`), writes to a temporary file first, rejects suspiciously small dumps, and deletes backups older than 30 days (it always keeps the newest 5, so a long gap can never empty the folder). Docker (OrbStack) must be running.
 
-It is scheduled with launchd, the macOS scheduler, through `~/Library/LaunchAgents/dev.jenbops.recipe-backup.plist` (kept outside the repo). The job runs daily at 21:00 local time, runs once after wake if the Mac was asleep, and writes its output to `~/Backups/recipe-keeper/backup.log`.
+It is scheduled with launchd, the macOS scheduler, through `~/Library/LaunchAgents/dev.jenbops.recipe-backup.plist` (kept outside the repo). The job runs daily at 21:00 local time, runs once after wake if the Mac was asleep, and writes its output to `~/recipe-backups/backup.log`.
+
+`scripts/backup-offmac.sh` copies the backups to the external drive (`/Volumes/ESSD_MacbookProBackups/recipe-backups`; override with `OFFMAC_DIR`), then checks the newest copy with `gunzip -t` and a byte comparison. If the drive is not plugged in it says so and exits quietly. It never deletes anything on the drive. macOS must allow the job to write to the drive (Full Disk Access for the program launchd runs). Time Machine also copies `~/recipe-backups` when the drive is connected, but treat the plain copy as the one to restore from.
 
 | Command | Purpose |
 |---|---|

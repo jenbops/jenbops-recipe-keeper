@@ -10,7 +10,7 @@ REPO="$(cd "$(dirname "$0")/.." && pwd)"
 # the live Compose project (never the dev folder's own project); same name as the live volume prefix
 LIVE_PROJECT="${LIVE_PROJECT:-jenbops-recipe-keeper}"
 dc() { docker compose -p "$LIVE_PROJECT" "$@"; }
-DEST="$HOME/Backups/recipe-keeper"
+DEST="${BACKUP_DIR:-$HOME/recipe-backups}"
 LIVE=0
 FILE=""
 
