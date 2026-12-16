@@ -195,6 +195,10 @@ The live site runs from its own checkout, `~/recipe-live/`, at a release tag. Yo
 4. After a schema change: `./scripts/migrate.sh`
 5. `./scripts/live-up.sh` (refuses to run unless on a clean release tag), then compare recipe counts, not just the HTTP status
 
+Steps 2 to 5 are automated by `./scripts/deploy.sh vX.Y` (run from `~/recipe-live`). It refuses anything that is not a plain tag on `main`, records the counts, backs up and checks the backup can be read, checks out the tag, migrates, rebuilds, waits for `/health`, and compares the counts (they must not go down). If anything fails it goes back to the previous tag. A migration that already ran is not undone.
+
+**Automatic deploys (GitHub Actions).** Pushing a `v*` tag starts `.github/workflows/deploy.yml`: the tests run on GitHub's servers, then the job waits for Jen's approval in the `production` environment and runs `deploy.sh` on the self-hosted runner on the Mac. `.github/workflows/ci.yml` runs the tests on every branch push, on GitHub's servers only. The repository is public, so the Mac runner is locked down: it only ever runs the deploy job from a pushed tag after approval, it never checks out or runs pull-request code, and the one third-party action is pinned to a full commit SHA. Setup steps are in the pull request that added it.
+
 The backup, migrate and restore scripts always target the live project, wherever they are run from.
 
 Known-good versions are marked with Git tags (`v1.0` and up). Never move or delete a released tag.

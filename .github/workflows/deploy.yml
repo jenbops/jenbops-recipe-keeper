@@ -1,0 +1,32 @@
+# Deploy: runs ONLY when a release tag (v1.x) is pushed. Tests run on GitHub's servers first;
+# then the deploy job waits for Jen's approval (the "production" environment) and runs on the
+# self-hosted runner on the Mac, where it only calls scripts/deploy.sh in ~/recipe-live.
+# It never checks out code on the Mac and never runs for pull requests or forks.
+name: Deploy
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-live
+  cancel-in-progress: false   # never cancel a deploy half way
+
+jobs:
+  tests:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: tests
+    if: github.repository == 'jenbops/jenbops-recipe-keeper'
+    runs-on: [self-hosted, macOS, recipe-live]
+    environment: production        # requires approval from Jen before this job starts
+    timeout-minutes: 20
+    env:
+      TAG: ${{ github.ref_name }}  # passed as a variable, never pasted into the shell command
+    steps:
+      - name: Deploy the tag to the live site
+        run: cd "$HOME/recipe-live" && ./scripts/deploy.sh "$TAG"
