@@ -63,7 +63,7 @@ def test_recipe_without_steps_renders_as_before(client):
 
 def test_deleting_a_recipe_deletes_its_steps(client):
     rid = make_brownies(client)
-    client.post(f"/r/{rid}/delete")
+    client.post(f"/r/{rid}/delete", data={"confirm": "delete"})
     with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
         assert conn.execute("SELECT count(*) FROM recipe_steps").fetchone()[0] == 0
 

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<a class="back" href="/r/{{ r.id }}">← Back to the recipe</a>
+<h1>Delete “{{ r.title }}”?</h1>
+<p>This removes the recipe, its ingredients, steps and photo for good. It cannot be undone.</p>
+<form method="post" action="/r/{{ r.id }}/delete">
+  <label>Type <strong>delete</strong> to confirm
+    <input type="text" name="confirm" autocomplete="off" autocapitalize="none" required>
+  </label>
+  <button type="submit" class="btn danger">Delete this recipe</button>
+  <a class="btn" href="/r/{{ r.id }}">Cancel</a>
+</form>
+{% endblock %}

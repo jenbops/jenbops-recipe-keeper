@@ -250,7 +250,8 @@ shopping_items  (standalone; remembers which recipes it came from)
 | POST | `/r/new/photo`, `/r/new/photo/upload` | Make an AI photo, or take your own picture, for the form |
 | GET | `/photo/{token}` | A stored photo |
 | GET/POST | `/r/{id}/edit` | Edit a recipe |
-| POST | `/r/{id}/delete` | Delete a recipe |
+| GET | `/r/{id}/delete` | Confirmation page: type `delete` to confirm |
+| POST | `/r/{id}/delete` | Delete a recipe (refused with 400 unless `confirm=delete` is sent) |
 | GET | `/r/{id}/ingredients` | Ingredient list scaled to a chosen number of servings |
 | GET | `/shopping` | Shopping list |
 | POST | `/shopping/add/{id}`, `/shopping/clear`, `/shopping/{item_id}/toggle`, `/shopping/{item_id}/delete` | Add a recipe's ingredients, clear the list, check off, remove an item |
